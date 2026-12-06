@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build:
@@ -57,10 +58,14 @@ jobs:
       - name: Build for simulator
         working-directory: ThirdRow.swiftpm
         run: |
+          # Teed so that a failure has something to read. Job logs need an
+          # authenticated client and the machine driving this has no token; a
+          # public issue does not, so the errors go there.
+          set -o pipefail
           xcodebuild -scheme ThirdRow \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath build \
-            build
+            build 2>&1 | tee ../build.log
 
       # The ipa is the deliverable, so the archive runs before the screenshots.
       # bootstatus can block for many minutes on a cold Intel simulator, and
@@ -170,6 +175,38 @@ jobs:
             echo "captured $PHASE"
           done
           ls -la ../shot-*.png
+
+      # A channel for the error text.
+      #
+      # Job logs require authentication and the machine that drives this has no
+      # token, so a failed build was previously invisible: the only readable
+      # signal was the word "failure". A public issue is readable by anyone,
+      # which makes it the cheapest usable transport for forty lines of
+      # compiler output.
+      - name: Publish the compiler errors
+        if: failure()
+        run: |
+          {
+            echo "Build failed for \`${{ github.sha }}\`."
+            echo
+            if [ -f build.log ]; then
+              echo '### Errors'
+              echo '```'
+              grep -E "error:|fatal error|Command .* failed" build.log | head -40 || true
+              echo '```'
+              echo '### Tail'
+              echo '```'
+              tail -50 build.log || true
+              echo '```'
+            else
+              echo 'No build.log — the failure happened before or after the compile step.'
+            fi
+          } > failure.md
+          gh issue create \
+            --title "build failed: $(date -u +%Y-%m-%dT%H:%M) ${GITHUB_SHA:0:7}" \
+            --body-file failure.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload the screenshots
         if: always()

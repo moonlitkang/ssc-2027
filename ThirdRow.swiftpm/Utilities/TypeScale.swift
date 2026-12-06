@@ -19,7 +19,10 @@ import SwiftUI
 /// that depends on what the heading is doing.
 enum TypeScale {
 
-    enum Step: CGFloat {
+    /// Double, not CGFloat. `CGFloat` is not one of the raw types an enum may
+    /// adopt — it is a struct, and the compiler only accepts the literal
+    /// numeric types here. The conversion happens once, in `font`.
+    enum Step: Double {
         /// Source lines, corner labels, the smallest legal text. 13 rather than
         /// 9: at 9 pt the attribution under the ending's statistic was below
         /// the size at which an iPhone renders text legibly, which makes it
@@ -48,6 +51,6 @@ enum TypeScale {
         _ weight: Font.Weight = .regular,
         _ design: Font.Design = .default
     ) -> Font {
-        .system(size: step.rawValue, weight: weight, design: design)
+        .system(size: CGFloat(step.rawValue), weight: weight, design: design)
     }
 }
