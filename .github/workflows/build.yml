@@ -68,9 +68,21 @@ jobs:
 
       - name: Wrap into an unsigned ipa
         run: |
-          APP=$(find ThirdRow.swiftpm/build-device -maxdepth 5 -path "*Applications*" -name "*.app" | head -1)
+          # The archive's standard product location, not a `find`. The
+          # intermediate path is
+          #   build-device/Build/Intermediates.noindex/ArchiveIntermediates/
+          #     ThirdRow/InstallationBuildProductsLocation/Applications/…
+          # which is eight levels deep, and `find -maxdepth 5` silently
+          # returned nothing — the archive had succeeded and the packaging step
+          # still failed, which reads as a build problem and is not.
+          XCARCHIVE="ThirdRow.swiftpm/build-device/ThirdRow.xcarchive"
+          APP="$XCARCHIVE/Products/Applications/ThirdRow.app"
           echo "app: $APP"
-          test -n "$APP"
+          if [ ! -d "$APP" ]; then
+            echo "expected product not found; here is what the archive does hold:"
+            find "$XCARCHIVE" -maxdepth 3 | head -30
+            exit 1
+          fi
           echo "bundle id: $(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")"
           echo "minimum iOS: $(plutil -extract MinimumOSVersion raw "$APP/Info.plist")"
           # Confirm the icon was actually compiled in. An icon that silently
