@@ -33,6 +33,35 @@ final class EyeState: ObservableObject {
     /// December. That growth, not the seat, is what takes the board away.
     @Published var sphericalError: Double = 1.0
 
+    /// Dioptres added by the player's own choices after the glasses, and never
+    /// taken back.
+    ///
+    /// This is kept apart from `sphericalError` because `reset(act:)` has to be
+    /// able to put the eye back to an act's prescription without undoing what
+    /// the player did. A pair of glasses corrects the eye as it was on the day
+    /// they were prescribed; it does not stop the eye changing, so every dioptre
+    /// here is a pair of lenses that no longer fits.
+    @Published private(set) var extraDioptres: Double = 0
+
+    /// The deepest this is allowed to go. Four and a half dioptres is still
+    /// ordinary myopia — high, and not the blindness the story threatens. The
+    /// cap exists so the picture stays a room rather than fog.
+    static let maxExtraDioptres: Double = 1.75
+
+    /// One night's worth of near work in the dark. A quarter of a dioptre is
+    /// roughly what a year of untreated progression looks like compressed into
+    /// the span this scene covers; the number is small on purpose, because the
+    /// point is that it is small and it is permanent.
+    static let deepenStep: Double = 0.25
+
+    /// Makes the eye permanently worse. Returns false once the cap is reached.
+    @discardableResult
+    func deepen() -> Bool {
+        guard extraDioptres < Self.maxExtraDioptres else { return false }
+        extraDioptres = min(Self.maxExtraDioptres, extraDioptres + Self.deepenStep)
+        return true
+    }
+
     /// Fires a few times a second while squinting, so audio can follow strain
     /// without the model having to know that audio exists.
     var onStrainChange: ((Double) -> Void)?
@@ -109,8 +138,15 @@ final class EyeState: ObservableObject {
     /// The strain term is the small, mean part: a tired ciliary muscle holds
     /// focus slightly too close, which adds a fraction of a dioptre and is why
     /// everything is a little worse at the end of a day than at the start.
+    ///
+    /// `extraDioptres` rides on top of both. It is deliberately *not* part of
+    /// the strain term: strain fades when you rest, and the whole point of the
+    /// second chapter is that this does not.
     var defocus: Defocus {
-        Defocus(sphericalError: sphericalError + strain * 0.35, pupilMM: pupilMM)
+        Defocus(
+            sphericalError: sphericalError + extraDioptres + strain * 0.35,
+            pupilMM: pupilMM
+        )
     }
 
     func beginSquint() {

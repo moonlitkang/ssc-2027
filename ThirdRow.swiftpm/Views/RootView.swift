@@ -9,11 +9,14 @@ private enum Phase {
     case copy(AnswerSource)
     case interlude(AnswerSource)
     case reveal
+    case bedtime
+    case irreversible
     case recap
 }
 
 struct RootView: View {
     @StateObject private var eye = EyeState()
+    @StateObject private var sensor = TiltSensor()
     @ObservedObject private var l10n = L10n.shared
     @State private var phase: Phase
 
@@ -44,6 +47,8 @@ struct RootView: View {
         let args = ProcessInfo.processInfo.arguments
         freezeForCapture = args.contains("-hold")
         var squintFromStart: Double?
+        var tilt: (roll: Double, pitch: Double)?
+        var noSensor = false
         if let i = args.firstIndex(of: "-startAt"), i + 1 < args.count {
             switch args[i + 1] {
             case "stage1": initial = .stage(0)
@@ -63,6 +68,16 @@ struct RootView: View {
             case "copy": initial = .copy(.classmate)
             case "interlude": initial = .interlude(.classmate)
             case "reveal": initial = .reveal
+            case "bedtime": initial = .bedtime
+            case "irreversible": initial = .irreversible
+            // The aimed frame, which a screenshot run cannot reach by hand.
+            // Stands in for the phone being held at the angle that resolves
+            // the sentence, so the one clear frame in the chapter can be
+            // looked at. Without it CI would only ever photograph the blur.
+            case "irreversibleAim": initial = .irreversible; tilt = (-9.0, 14.0)
+            // The chapter as a reviewer without a motion sensor sees it, which
+            // is also the only way to photograph the fallback path.
+            case "irreversibleNoSensor": initial = .irreversible; noSensor = true
             case "recap": initial = .recap
             default: break
             }
@@ -89,8 +104,18 @@ struct RootView: View {
             captureSeconds = total
         }
         startsSquinting = squintFromStart
+        captureTilt = tilt
+        captureNoSensor = noSensor
         _phase = State(initialValue: initial)
     }
+
+    /// Set by `irreversibleAim`. Stands in for a rotation the screenshot run
+    /// cannot perform, so the aimed frame can be photographed.
+    private var captureTilt: (roll: Double, pitch: Double)?
+
+    /// Set by `irreversibleNoSensor`. Forces the fallback path on a device that
+    /// does have a sensor, which is the only way to see that path at all.
+    private var captureNoSensor: Bool
 
     /// Set by `-hold`. Only the two beats that advance themselves look at it.
     private var freezeForCapture: Bool
@@ -174,7 +199,29 @@ struct RootView: View {
                 // Deliberately not page-capped: this beat is the room coming
                 // back into focus, and the room is a picture.
                 RevealView(page: written, hold: freezeForCapture) {
+                    phase = .bedtime
+                }
+
+            case .bedtime:
+                // The night after the glasses, and the only choice in the piece
+                // that changes the ending. Not page-capped either: the bedroom
+                // is a picture, and the distance between the phone and the wall
+                // is the whole argument.
+                BedtimeView(eye: eye) {
+                    phase = .irreversible
+                }
+
+            case .irreversible:
+                IrreversibleView(eye: eye, sensor: sensor) {
                     phase = .recap
+                }
+                .onAppear {
+                    if let captureTilt {
+                        sensor.override(roll: captureTilt.roll, pitch: captureTilt.pitch)
+                    }
+                    if captureNoSensor {
+                        sensor.forceUnavailable()
+                    }
                 }
 
             case .recap:

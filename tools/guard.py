@@ -211,9 +211,24 @@ def collect():
 
 OPTICAL = re.compile(r"^(?:defocus|Defocus|discBlur|DiscBlur)\b")
 
+# A second argument is allowed after the radius, e.g.
+#   .blur(radius: defocus.radius(at: 4.0, width: w), opaque: false)
+# `find_calls` hands back the whole argument list, so the optical test has to
+# look at the `radius:` value rather than at the list. The old pattern anchored
+# at the start of the argument list, which meant *no* call ever matched it —
+# every optical blur in the project was passing on its baseline whitelist
+# entry instead, and a brand new optical blur was indistinguishable from a
+# hand-tuned magic number. That is the exact failure this rule exists to catch,
+# so the rule itself had to be fixed rather than the new call whitelisted.
+RADIUS_VALUE = re.compile(r"^radius:\s*(.+?)(?:,\s*\w+\s*:|$)", re.S)
+
 
 def is_optical(arg: str) -> bool:
-    return bool(OPTICAL.match(arg.strip()))
+    arg = arg.strip()
+    if OPTICAL.match(arg):
+        return True
+    m = RADIUS_VALUE.match(arg)
+    return bool(m and OPTICAL.match(m.group(1).strip()))
 
 
 # ---------------------------------------------------------------- 判定

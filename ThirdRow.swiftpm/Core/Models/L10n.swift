@@ -176,5 +176,32 @@ final class L10n: ObservableObject {
         // The page you wrote on
         "What you wrote down.": "你写下来的。",
         "You didn't write it down.": "你没有写。",
+
+        // Chapter two: the night after the glasses.
+        //
+        // Every line here is about one distance and not the other. The Chinese
+        // keeps that: the phone stays "清楚" in your hand while the wall behind
+        // it goes, because that contrast is the entire argument of the scene
+        // and a translation that blurred both would be saying something else.
+        "That night.": "那天晚上。",
+        "Lights off. One more chapter.": "关灯了。再看一章。",
+        "Right eye": "右眼",
+        "Ten more minutes, then sleep.": "再看十分钟就睡。",
+        "One more chapter.": "再看一章。",
+        "The wall behind the phone is further away than it was.": "手机后面那面墙，比刚才更远了。",
+        "Still sharp in your hand. Not behind it.": "手里的还是清楚的。后面不是了。",
+        "It cannot get much worse. That is not a comfort.": "已经不能再深多少了。这不算安慰。",
+        "You put it down. You pick it up.": "你放下。又拿起来。",
+        "You are still holding the phone.": "你还握着手机。",
+        "It is late. The screen goes dark.": "很晚了。屏幕暗下去。",
+
+        // Chapter three: adulthood.
+        "You are twenty-six.": "你二十六岁。",
+        "Some blur, once it starts, never comes back.": "有些模糊，一旦开始，就再也回不去了。",
+        "Turn the phone, very slowly, until the sentence comes into focus.": "很慢很慢地转手机，直到那行字对上焦。",
+        "This device cannot tell how it is held. Turn the phone slowly and nothing will happen — that is the chapter, without the aiming.": "这台设备不知道它是怎么被拿着的。你转手机，什么都不会发生——这一章没有瞄准，就是这样。",
+        "You had to hold still to read that. It took a while.": "你得屏住不动才读得到。花了点时间。",
+        "It would not come into focus. It does not, for some people.": "它始终对不上焦。对有些人来说，就是对不上。",
+        "Go on": "继续",
     ]
 }
