@@ -1,22 +1,26 @@
 name: build
 
-# Same pipeline as codemagic.yaml, but on GitHub's own macOS runners.
+# Push-to-build. Dispatch needs an authenticated client and the machine that
+# drives this has neither `gh` nor a token; the SSH key that pushes can trigger
+# a run, so the push is the trigger. Actions minutes are free for public repos.
 #
-# Runner labels are not cosmetic here. macos-15 is an arm64 machine, and this
-# account repeatedly failed to acquire one:
-#   "The job was not acquired by Runner of type hosted even after multiple attempts"
-#   "Due to capacity constraints, jobs targeting macOS arm64 runners may
-#    experience longer queue times."
-# macos-13 queued for ten minutes without ever being assigned, so the single
-# label that actually works is macos-15-intel — Intel, not arm64.
+# Runner label is not cosmetic. macos-15 is arm64 and this account could never
+# acquire one ("not acquired by Runner of type hosted even after multiple
+# attempts"); macos-13 queued for ten minutes without being assigned. The one
+# label that actually works is macos-15-intel.
 #
-# The archive step produces an UNSIGNED ipa on purpose. Signing happens locally
-# with Sideloadly and the author's own free Apple ID, which is the only route
-# available without a paid developer account.
+# ORDER MATTERS AND IS NOT OBVIOUS.
+#
+# An app playground synthesises `AppPlaygroundDefaultAssetCatalog.xcassets`
+# inside its derived data. If the simulator build runs first, archive later
+# hands actool *two* different paths to that synthesised catalogue — one under
+# `build/`, one under `build-device/` — and the second loses:
+#
+#   error: Multiple commands produce '.../GeneratedAssetSymbols.o'
+#
+# That is why archive comes first here and the simulator build comes after it.
+# The ipa is the deliverable anyway.
 on:
-  # Push-to-build. Dispatch needs an authenticated client, and this machine has
-  # neither `gh` nor a token; the SSH key that pushes can trigger a run, so the
-  # push is the trigger. Actions minutes are free for public repositories.
   push:
     branches: [main]
   workflow_dispatch:
@@ -24,9 +28,6 @@ on:
       phases:
         description: "Space-separated beats to photograph (intro stage1 stage3 reveal bedtime irreversible irreversibleNoSensor recap)"
         required: false
-        # Each beat costs ~20 s of relaunch and three screenshots, and a cold
-        # Intel simulator spends minutes booting. The default is the seven
-        # frames that decide whether the piece works at all.
         default: "intro stage1 stage3 reveal bedtime irreversible recap"
 
 permissions:
@@ -48,28 +49,9 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Pick an iPad simulator
-        id: sim
-        run: |
-          SIM=$(xcrun simctl list devices available | sed -n 's/^ *\(iPad.*\) ([0-9A-Fa-f-]\{36\}) (.*$/\1/p' | head -1)
-          echo "picked: $SIM"
-          echo "name=$SIM" >> "$GITHUB_OUTPUT"
+      # ---------------------------------------------------------------- ipa
+      # First, before any simulator build can leave a catalogue behind.
 
-      - name: Build for simulator
-        working-directory: ThirdRow.swiftpm
-        run: |
-          # Teed so that a failure has something to read. Job logs need an
-          # authenticated client and the machine driving this has no token; a
-          # public issue does not, so the errors go there.
-          set -o pipefail
-          xcodebuild -scheme ThirdRow \
-            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
-            -derivedDataPath build \
-            build 2>&1 | tee ../build.log
-
-      # The ipa is the deliverable, so the archive runs before the screenshots.
-      # bootstatus can block for many minutes on a cold Intel simulator, and
-      # that must never cost us the ipa.
       - name: Archive for device without signing
         working-directory: ThirdRow.swiftpm
         run: |
@@ -91,6 +73,14 @@ jobs:
           test -n "$APP"
           echo "bundle id: $(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")"
           echo "minimum iOS: $(plutil -extract MinimumOSVersion raw "$APP/Info.plist")"
+          # Confirm the icon was actually compiled in. An icon that silently
+          # did not get built is invisible until the home screen, six weeks on.
+          if [ -f "$APP/AppIcon60x60@2x.png" ]; then
+            echo "icon: present"
+          else
+            echo "icon: NOT COMPILED IN"
+            ls -la "$APP" | head -25
+          fi
           rm -rf Payload ThirdRow-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
@@ -104,28 +94,35 @@ jobs:
           path: ThirdRow-unsigned.ipa
           if-no-files-found: error
 
-      # Artifacts from a run need an authenticated client to download, and the
-      # machine this is built from has no token. A release asset is public, so
-      # the ipa can be fetched with a plain GET. Overwritten in place rather
-      # than versioned: this is a work in progress, not a release history.
+      # Artifacts need an authenticated client to download. A release asset is
+      # public, so the ipa can be fetched with a plain GET.
       - name: Publish the ipa as a release asset
         run: |
-          if [ -z "${{ github.event.inputs.phases }}" ]; then
-            TAG="latest"
-          else
-            TAG="latest"
-          fi
-          echo "publishing to tag $TAG"
-          gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Third Row — latest build" \
-              --notes "Unsigned ipa built from ${{ github.sha }}. Install with Sideloadly and a free Apple ID."
-          gh release upload "$TAG" ThirdRow-unsigned.ipa --clobber
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --title "Third Row — latest build" \
+              --notes "Unsigned ipa, built automatically from every push. Install with Sideloadly and a free Apple ID."
+          gh release upload latest ThirdRow-unsigned.ipa --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The ipa is already stored above, so this step may time out freely.
-      # A cold Intel simulator spends a couple of minutes on each relaunch, so
-      # the beat list is an input: you ask for the beats you still need to see.
+      # ---------------------------------------------------------- screenshots
+
+      - name: Pick an iPad simulator
+        id: sim
+        run: |
+          SIM=$(xcrun simctl list devices available | sed -n 's/^ *\(iPad.*\) ([0-9A-Fa-f-]\{36\}) (.*$/\1/p' | head -1)
+          echo "picked: $SIM"
+          echo "name=$SIM" >> "$GITHUB_OUTPUT"
+
+      - name: Build for simulator
+        working-directory: ThirdRow.swiftpm
+        run: |
+          set -o pipefail
+          xcodebuild -scheme ThirdRow \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath build \
+            build 2>&1 | tee ../build.log
+
       - name: Screenshot every beat
         continue-on-error: true
         timeout-minutes: 25
@@ -139,34 +136,23 @@ jobs:
           BID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
           SIM="${{ steps.sim.outputs.name }}"
           xcrun simctl boot "$SIM" || true
-          # Bounded wait instead of bootstatus -b, which can block forever.
           for i in $(seq 1 60); do
             xcrun simctl list devices | grep -q "Booted" && break
             sleep 2
           done
           xcrun simctl install booted "$APP"
-          for PHASE in ${PHASES:-stage3squint stage3fog copy}; do
-            # The ending's measured lines come from a drawing, which this run
-            # cannot make. -ink stands in a plausible drawing so the layout can
-            # be photographed; without it the last screen is only ever verified
-            # by hand.
+          for PHASE in ${PHASES:-intro stage1 stage3 reveal bedtime irreversible recap}; do
             EXTRA=""
             [ "$PHASE" = "recap" ] && EXTRA="-ink -squintTotal 187"
-            # --terminate-running-process kills whatever is on screen and starts
-            # a fresh one in a single atomic step. A separate `simctl terminate`
-            # races with the previous launch: when that launch is slow, terminate
-            # finds nothing to kill, the old instance survives, and `launch` only
-            # brings it to the front — so the file named "interlude" ends up
-            # holding a picture of "ask".
+            [ "$PHASE" = "irreversible" ] && EXTRA="-tilt 12 -18"
+            # --terminate-running-process rather than a separate terminate: a
+            # terminate that races a slow launch finds nothing to kill, the old
+            # instance survives, and the file named for one beat ends up
+            # holding a picture of another.
             xcrun simctl launch --terminate-running-process booted "$BID" -startAt "$PHASE" -hold $EXTRA || true
-            # -hold keeps the two self-advancing beats (interlude at 6.2s,
-            # reveal at 9.6s) from moving on while this runner takes its time
-            # painting. Without it a slow launch photographs the next screen.
-            #
-            # Three shots, last one wins: launch alone has taken anywhere from
-            # two to nineteen seconds here, and an early frame is the app's
-            # blank pre-first-paint window — pure white, while every real screen
-            # is paper (#F7F5F0).
+            # Three shots, last one wins: launch alone has taken two to nineteen
+            # seconds on this runner, and an early frame is the blank
+            # pre-first-paint window.
             sleep 8
             xcrun simctl io booted screenshot "../shot-$PHASE.png" || true
             sleep 6
@@ -177,29 +163,35 @@ jobs:
           done
           ls -la ../shot-*.png
 
-      # A channel for the error text.
-      #
-      # Job logs require authentication and the machine that drives this has no
-      # token, so a failed build was previously invisible: the only readable
-      # signal was the word "failure". A public issue is readable by anyone,
-      # which makes it the cheapest usable transport for forty lines of
-      # compiler output.
-      - name: Publish the compiler errors
+      - name: Upload the screenshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: thirdrow-shots
+          path: shot-*.png
+          if-no-files-found: warn
+
+      # A channel for the error text. Job logs require authentication and the
+      # machine driving this has no token, so a failed build was previously
+      # visible only as the word "failure". A public issue is readable by
+      # anyone, which makes it the cheapest usable transport for the output.
+      - name: Publish the errors
         if: failure()
         run: |
           {
             echo "Build failed for \`${{ github.sha }}\`."
             echo
-            for LOG in build.log archive.log; do
+            for LOG in archive.log build.log; do
               echo "### $LOG"
               if [ -f "$LOG" ]; then
                 echo '```'
-                grep -E "error:|fatal error|error |failed|Refused|Invalid" "$LOG" | head -30 || true
+                grep -E "error:|fatal error|Multiple commands|The following build commands failed" "$LOG" | head -25 || true
                 echo '```'
                 echo '<details><summary>tail</summary>'
                 echo
                 echo '```'
-                tail -35 "$LOG" || true
+                tail -30 "$LOG" || true
                 echo '```'
                 echo '</details>'
               else
@@ -213,12 +205,3 @@ jobs:
             --body-file failure.md
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload the screenshots
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: thirdrow-shots
-          path: shot-*.png
-          if-no-files-found: warn
