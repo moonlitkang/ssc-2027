@@ -73,6 +73,7 @@ jobs:
       - name: Archive for device without signing
         working-directory: ThirdRow.swiftpm
         run: |
+          set -o pipefail
           xcodebuild -scheme ThirdRow \
             -destination 'generic/platform=iOS' \
             -archivePath build-device/ThirdRow.xcarchive \
@@ -81,7 +82,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             ONLY_ACTIVE_ARCH=NO \
-            archive
+            archive 2>&1 | tee ../archive.log
 
       - name: Wrap into an unsigned ipa
         run: |
@@ -189,18 +190,23 @@ jobs:
           {
             echo "Build failed for \`${{ github.sha }}\`."
             echo
-            if [ -f build.log ]; then
-              echo '### Errors'
-              echo '```'
-              grep -E "error:|fatal error|Command .* failed" build.log | head -40 || true
-              echo '```'
-              echo '### Tail'
-              echo '```'
-              tail -50 build.log || true
-              echo '```'
-            else
-              echo 'No build.log — the failure happened before or after the compile step.'
-            fi
+            for LOG in build.log archive.log; do
+              echo "### $LOG"
+              if [ -f "$LOG" ]; then
+                echo '```'
+                grep -E "error:|fatal error|error |failed|Refused|Invalid" "$LOG" | head -30 || true
+                echo '```'
+                echo '<details><summary>tail</summary>'
+                echo
+                echo '```'
+                tail -35 "$LOG" || true
+                echo '```'
+                echo '</details>'
+              else
+                echo 'Not produced — the failure was earlier.'
+              fi
+              echo
+            done
           } > failure.md
           gh issue create \
             --title "build failed: $(date -u +%Y-%m-%dT%H:%M) ${GITHUB_SHA:0:7}" \

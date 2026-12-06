@@ -92,12 +92,21 @@ def main():
     out = pathlib.Path("ThirdRow.swiftpm/Assets.xcassets/AppIcon.appiconset")
     out.mkdir(parents=True, exist_ok=True)
 
-    # The full iOS set rather than the single 1024 that Xcode 14 accepts.
-    # Single-size icons need the compiler to agree with you about which one it
-    # is; a full set is understood by every toolchain, and this project is
-    # built by Codemagic, which is not Xcode's GUI. Cheap insurance.
-    for name, px in SIZES:
-        img.resize((px, px), Image.LANCZOS).save(out / name)
+    # The catalogue's own manifest, one level up. Without it the .xcassets
+    # directory is just a folder with a misleading name: `xcodebuild build`
+    # copies it and `xcodebuild archive` refuses it. Two lines of JSON, and
+    # their absence cost a build.
+    (out.parent / "Contents.json").write_text(
+        '{\n  "info" : {\n    "author" : "xcode",\n    "version" : 1\n  }\n}\n',
+        encoding="utf-8",
+    )
+
+    # Only the 1024. Anything else in the folder that the catalogue does not
+    # reference is an "unassigned child" warning at best, and this run needs
+    # the catalogue to be exactly what it claims to be.
+    for stale in out.glob("Icon-*.png"):
+        stale.unlink()
+    img.save(out / "Icon-1024.png")
     (out / "Contents.json").write_text(contents_json(), encoding="utf-8")
 
     docs = pathlib.Path("docs")
@@ -105,49 +114,29 @@ def main():
     img.resize((180, 180), Image.LANCZOS).save(docs / "icon-preview-180.png")
     # 60 pt @2x. This is the test the earlier 34 px blur version failed.
     img.resize((120, 120), Image.LANCZOS).save(docs / "icon-preview-60@2x.png")
-    print("wrote %d icons + Contents.json to %s" % (len(SIZES), out))
+    print("wrote Icon-1024.png + Contents.json to", out)
 
 
-# (filename, pixels) — every slot an iOS app icon set can hold.
-SIZES = [
-    ("Icon-20@2x.png", 40), ("Icon-20@3x.png", 60),
-    ("Icon-29@2x.png", 58), ("Icon-29@3x.png", 87),
-    ("Icon-40@2x.png", 80), ("Icon-40@3x.png", 120),
-    ("Icon-60@2x.png", 120), ("Icon-60@3x.png", 180),
-    ("Icon-20.png", 20), ("Icon-29.png", 29), ("Icon-40.png", 40),
-    ("Icon-76.png", 76), ("Icon-76@2x.png", 152), ("Icon-83.5@2x.png", 167),
-    ("Icon-1024.png", 1024),
-]
 
-# (idiom, size string, scale, filename)
-SLOTS = [
-    ("iphone", "20x20", "2x", "Icon-20@2x.png"),
-    ("iphone", "20x20", "3x", "Icon-20@3x.png"),
-    ("iphone", "29x29", "2x", "Icon-29@2x.png"),
-    ("iphone", "29x29", "3x", "Icon-29@3x.png"),
-    ("iphone", "40x40", "2x", "Icon-40@2x.png"),
-    ("iphone", "40x40", "3x", "Icon-40@3x.png"),
-    ("iphone", "60x60", "2x", "Icon-60@2x.png"),
-    ("iphone", "60x60", "3x", "Icon-60@3x.png"),
-    ("ipad", "20x20", "1x", "Icon-20.png"),
-    ("ipad", "20x20", "2x", "Icon-20@2x.png"),
-    ("ipad", "29x29", "1x", "Icon-29.png"),
-    ("ipad", "29x29", "2x", "Icon-29@2x.png"),
-    ("ipad", "40x40", "1x", "Icon-40.png"),
-    ("ipad", "40x40", "2x", "Icon-40@2x.png"),
-    ("ipad", "76x76", "1x", "Icon-76.png"),
-    ("ipad", "76x76", "2x", "Icon-76@2x.png"),
-    ("ipad", "83.5x83.5", "2x", "Icon-83.5@2x.png"),
-    ("ios-marketing", "1024x1024", "1x", "Icon-1024.png"),
-]
 
 
 def contents_json():
     import json
 
+    # Single-size 1024, the format Xcode 14 and later want for an iOS app icon.
+    #
+    # The first version listed all eighteen legacy slots by hand. It built, and
+    # then `xcodebuild archive` refused the catalogue — an app icon set written
+    # in the old multi-slot shape without the `platform` key is not a valid iOS
+    # 17+ icon source. One universal 1024 with `platform: ios` is both simpler
+    # and the shape the toolchain actually validates.
     images = [
-        {"filename": f, "idiom": idiom, "scale": scale, "size": size}
-        for idiom, size, scale, f in SLOTS
+        {
+            "filename": "Icon-1024.png",
+            "idiom": "universal",
+            "platform": "ios",
+            "size": "1024x1024",
+        }
     ]
     doc = {"images": images, "info": {"author": "xcode", "version": 1}}
     return json.dumps(doc, indent=2) + "\n"
