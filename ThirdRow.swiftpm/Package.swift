@@ -17,7 +17,7 @@ let package = Package(
             teamIdentifier: "",
             displayVersion: "1.0",
             bundleVersion: "1",
-            appIcon: .placeholder(icon: .butterfly),
+            appIcon: .asset("AppIcon"),
             accentColor: .presetColor(.blue),
             supportedDeviceFamilies: [
                 .pad,
@@ -34,7 +34,12 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "AppModule",
-            path: "."
+            path: ".",
+            // Declared, not left to the compiler to discover. An app iconset
+            // that nothing processes compiles cleanly and produces a blank
+            // icon, which is the kind of failure that only shows up on a home
+            // screen six weeks later.
+            resources: [.process("Assets.xcassets")]
         )
     ]
 )
