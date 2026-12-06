@@ -203,5 +203,12 @@ final class L10n: ObservableObject {
         "You had to hold still to read that. It took a while.": "你得屏住不动才读得到。花了点时间。",
         "It would not come into focus. It does not, for some people.": "它始终对不上焦。对有些人来说，就是对不上。",
         "Go on": "继续",
+
+        // The ending, second half. Short sentences on purpose: the card is read
+        // in a few seconds and every line here is a claim, not an explanation.
+        "Seventy-one percent are short-sighted.": "71% 的初中生近视。",
+        "Your parents blamed the phone.": "家里说，是手机。",
+        "Your teacher blamed the light.": "老师说，是光线。",
+        "You blamed yourself.": "你说是你自己。",
     ]
 }

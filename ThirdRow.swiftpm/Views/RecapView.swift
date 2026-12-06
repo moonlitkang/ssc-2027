@@ -97,73 +97,95 @@ struct RecapView: View {
                     .opacity(numberVisible ? 1 : 0)
             }
 
-            VStack(spacing: 3) {
-                Text(l10n.t("Six lessons a day, five days a week, forty weeks."))
+            // One line, not three. The card used to spell the arithmetic out
+            // ("six lessons a day, five days a week, forty weeks") and then
+            // state the answer below it, which made the reader both do the sum
+            // and read it. The answer is the point; the working lives in the
+            // comment on `hoursPerYear`.
+            Text(l10n.hoursPerYear(hoursPerYear))
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(AppTheme.ink)
+                .multilineTextAlignment(.center)
+                .padding(.top, 14)
+                .opacity(numberVisible ? 1 : 0)
+                .padding(.bottom, 32)
+
+            // Two numbers, adjacent on purpose. Apart, they were two separate
+            // statistics and the reader had to notice the connection. Together,
+            // the subtraction is unavoidable: seventy-one percent cannot read
+            // the board, and fifteen in fifty have glasses. Nobody has to be
+            // told what that leaves.
+            VStack(spacing: 6) {
+                Text(l10n.t("Fifteen pairs of glasses\nin a class of fifty."))
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(AppTheme.ink)
+
+                Text(l10n.t("Seventy-one percent are short-sighted."))
+                    .font(.system(size: 15))
+                    .foregroundColor(AppTheme.ink)
+
+                Text(l10n.t("Mine is one of them."))
                     .font(.system(size: 13))
                     .foregroundColor(AppTheme.inkSoft)
+                    .padding(.top, 2)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.bottom, 3)
 
-                Text(l10n.hoursPerYear(hoursPerYear))
-                    .font(.system(size: 15, weight: .medium))
+            Text(l10n.t("Source: National Health Commission, 2024."))
+                .font(.system(size: 9))
+                .foregroundColor(AppTheme.inkSoft.opacity(0.75))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 6)
+                .padding(.bottom, 36)
+
+            // Who was blamed.
+            //
+            // This paragraph exists because the last two chapters put the blame
+            // on the player — you stayed up, you kept going — while the last
+            // line of this card puts it on the room. Left alone, those two
+            // claims contradict each other and the ending reads as a slogan.
+            // Stated in sequence they become one claim: everybody was looking
+            // for a person to blame, and that is precisely how a room stays
+            // broken. The player's own answer is in the list, unedited.
+            VStack(spacing: 5) {
+                Text(l10n.t("Your parents blamed the phone."))
+                    .font(.system(size: 15))
+                    .foregroundColor(AppTheme.inkSoft)
+
+                Text(l10n.t("Your teacher blamed the light."))
+                    .font(.system(size: 15))
+                    .foregroundColor(AppTheme.inkSoft)
+
+                Text(l10n.t("You blamed yourself."))
+                    .font(.system(size: 15))
                     .foregroundColor(AppTheme.ink)
             }
             .multilineTextAlignment(.center)
-            .padding(.top, 14)
             .opacity(numberVisible ? 1 : 0)
-            .padding(.bottom, 46)
+            .padding(.bottom, 28)
 
-            VStack(spacing: 5) {
-                Text(l10n.t("Fifteen pairs of glasses\nin a class of fifty."))
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundColor(AppTheme.ink)
-                    .multilineTextAlignment(.center)
-
-                Text(l10n.t("Mine is one of them."))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppTheme.inkSoft)
-            }
-
-            VStack(spacing: 2) {
-                Text(l10n.t("Seventy-one percent of junior high students in China are short-sighted."))
-                    .font(.system(size: 13))
-                    .foregroundColor(AppTheme.ink)
-                    .multilineTextAlignment(.center)
-
-                Text(l10n.t("Source: National Health Commission, 2024."))
-                    .font(.system(size: 9))
-                    .foregroundColor(AppTheme.inkSoft.opacity(0.75))
-            }
-            .padding(.top, 16)
-            .padding(.horizontal, 6)
-            .padding(.bottom, 40)
-
-            // The count, stated flatly. Two doors, two failures — which is the
-            // whole argument, and it is better made by arithmetic than by a
-            // sentence claiming all three answers were the same.
-            if askedCount >= 2 {
-                Text(l10n.askedSummary(askedCount))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppTheme.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 26)
-                    .opacity(numberVisible ? 1 : 0)
-            }
-
-            VStack(spacing: 7) {
+            // Two pieces of evidence, then the verdict. The evidence used to
+            // carry the same weight as the verdict and the verdict was set
+            // lighter than both — the strongest line on the card was the
+            // quietest thing on it. The hierarchy is now the argument's
+            // hierarchy: what you saw, and what it means.
+            VStack(spacing: 8) {
                 Text(l10n.t("Nobody read it off the board."))
                     .font(.system(size: 15))
-                    .foregroundColor(AppTheme.ink)
+                    .foregroundColor(AppTheme.inkSoft)
                     .multilineTextAlignment(.center)
 
                 Text(l10n.t("We all read it off each other."))
                     .font(.system(size: 15))
-                    .foregroundColor(AppTheme.ink)
+                    .foregroundColor(AppTheme.inkSoft)
                     .multilineTextAlignment(.center)
 
                 Text(l10n.t("Nobody in that room thought the room was the problem."))
-                    .font(.system(size: 15))
-                    .foregroundColor(AppTheme.inkSoft)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(AppTheme.ink)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 4)
+                    .padding(.top, 6)
             }
 
             // The third door, if it is still shut. Quiet and under the ending

@@ -96,12 +96,12 @@ CI 里 `guard.py` 是**阻塞**的；`visual_check.py` 目前是 `--warn`（只�
 
 | 债务 | 规则 | 归属任务 |
 |---|---|---|
-| `AppTheme` 18 个基色 → 8 个 | G20 | T2 |
+| ~~`AppTheme` 18 个基色 → 8 个~~ **已完成 2026-12-07：7 基色 + 11 派生** | G20 | T2 ✅ |
 | 12 个数字字号 → 6 档字阶 | G21 | T5 |
-| 2 处非光学 blur（白名单内） | G03 | T7 |
 | 无障碍标签 0 个 | G16 | T13 |
 | `EyeState` 30 Hz `Timer` | G22 | T8 |
 | 图标仍是 `.placeholder(.butterfly)` | G10 | T0 |
+| 2 处 `.shadow` 未收进 `ContactShadow.swift` | G24 | T3 |
 | 截图顶部带系统通知横幅 | V05 | 提交前重拍 |
 | **`docs/screens/` 是 2026-10-21 的，比代码旧 13 个提交** | V10 | **必须重拍** |
 
