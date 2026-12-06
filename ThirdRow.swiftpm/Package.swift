@@ -34,12 +34,16 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "AppModule",
-            path: ".",
-            // Declared, not left to the compiler to discover. An app iconset
-            // that nothing processes compiles cleanly and produces a blank
-            // icon, which is the kind of failure that only shows up on a home
-            // screen six weeks later.
-            resources: [.process("Assets.xcassets")]
+            path: "."
+            // No `resources:` here, deliberately.
+            //
+            // An app playground already synthesises
+            // `AppPlaygroundDefaultAssetCatalog` and folds any `Assets.xcassets`
+            // in the package root into it. Declaring the catalogue as a resource
+            // as well makes actool process it twice and the build dies with
+            // "Multiple commands produce GeneratedAssetSymbols.o" — at archive,
+            // not at build, so the failure looks like a signing problem and is
+            // not.
         )
     ]
 )
