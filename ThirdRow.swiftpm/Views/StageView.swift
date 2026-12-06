@@ -40,6 +40,27 @@ struct StageView: View {
                 .padding(.bottom, 18)
 
             ClassroomScene(act: act, defocus: eye.defocus)
+                // The pinhole.
+                //
+                // A narrowed pupil does two things and this piece had only ever
+                // modelled one of them: it shrinks the blur disc, which is in
+                // `Optics`, and it cuts the light, which is not, because light
+                // level is not part of a defocus model. The eye that has just
+                // held a squint for eight seconds is measurably dimmer at the
+                // edges, and that is half of why it hurts.
+                //
+                // The other half of squinting — the lids closing over the top
+                // and bottom of vision — is deliberately not drawn. It is what
+                // really happens and it would cover the board, which is the one
+                // thing the gesture exists to reveal. When the literal detail
+                // fights the mechanic, the mechanic wins; the darkness carries
+                // it instead.
+                //
+                // Both terms ride `sustain` so they fade as the relief does:
+                // a squint that has stopped working should stop looking like
+                // one, or the picture and the model disagree.
+                .brightness(-0.055 * eye.squint * eye.sustain)
+                .contrast(1.0 + 0.10 * eye.squint * eye.sustain)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
@@ -86,9 +107,9 @@ struct StageView: View {
             VStack(spacing: 7) {
                 StrainBar(value: eye.strain)
                     .frame(height: 12)
-                    .accessibilityElement()
-                    .accessibilityLabel(l10n.t("Eye strain"))
-                    .accessibilityValue("\(Int(eye.strain * 100))%")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(l10n.t("Eye strain"))
+                .accessibilityValue("\(Int(eye.strain * 100))%")
 
                 HStack {
                     Text(l10n.t("Eye strain"))
