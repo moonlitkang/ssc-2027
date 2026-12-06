@@ -106,6 +106,7 @@ struct RootView: View {
         startsSquinting = squintFromStart
         captureTilt = tilt
         captureNoSensor = noSensor
+        showsLanguageSwitch = args.contains("-langSwitch")
         _phase = State(initialValue: initial)
     }
 
@@ -119,6 +120,11 @@ struct RootView: View {
 
     /// Set by `-hold`. Only the two beats that advance themselves look at it.
     private var freezeForCapture: Bool
+
+    /// Set by `-langSwitch`. Off by default so the submission is English-only,
+    /// on for the developer to check the Chinese copy. See the note on the
+    /// overlay in `body`.
+    private var showsLanguageSwitch: Bool
 
     /// Set by the `stage3squint` / `stage3fog` beats, or by `-squintFor`.
     private var startsSquinting: Double?
@@ -242,27 +248,38 @@ struct RootView: View {
                 .pageWidth()
             }
         }
-        // The language switch lives above every screen, in one place, so no
-        // scene has to know it exists. English stays the default; this only
-        // ever moves if the person holding the phone asks it to.
+        // The language switch.
+        //
+        // The submission must be in English, so this cannot be on screen by
+        // default — a button labelled 中文 in the corner of every screen is
+        // content, and the rules are explicit about the language of content.
+        //
+        // It is kept behind a launch argument rather than deleted, because the
+        // translation is real work that would otherwise rot silently: with
+        // `-langSwitch` the switch comes back and the whole piece runs in
+        // Chinese, which is how the Chinese copy gets tested at all. A
+        // translated string nobody can reach is a translated string that is
+        // wrong by the time anyone looks.
         .overlay(alignment: .topTrailing) {
-            Button {
-                l10n.toggle()
-            } label: {
-                Text(l10n.toggleLabel)
-                    .font(TypeScale.font(.micro, .semibold))
-                    .foregroundColor(AppTheme.inkSoft)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(AppTheme.paper.opacity(0.85))
-                    .overlay(
-                        Capsule().strokeBorder(AppTheme.ink.opacity(0.14), lineWidth: 1)
-                    )
-                    .clipShape(Capsule())
+            if showsLanguageSwitch {
+                Button {
+                    l10n.toggle()
+                } label: {
+                    Text(l10n.toggleLabel)
+                        .font(TypeScale.font(.micro, .semibold))
+                        .foregroundColor(AppTheme.inkSoft)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(AppTheme.paper.opacity(0.85))
+                        .overlay(
+                            Capsule().strokeBorder(AppTheme.ink.opacity(0.14), lineWidth: 1)
+                        )
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 10)
+                .padding(.trailing, 14)
             }
-            .buttonStyle(.plain)
-            .padding(.top, 10)
-            .padding(.trailing, 14)
         }
     }
 }
