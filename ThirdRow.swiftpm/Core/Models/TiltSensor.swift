@@ -63,7 +63,10 @@ final class TiltSensor: ObservableObject {
     func start() {
         guard available, !manager.isDeviceMotionActive else { return }
         manager.deviceMotionUpdateInterval = interval
-        manager.startDeviceMotionUpdates(to: .main) { [weak self] motion in
+        // Two parameters, not one. `startDeviceMotionUpdates(to:withHandler:)`
+        // hands back `(CMDeviceMotion?, Error?)`; a single-argument closure
+        // here compiles in the author's head and nowhere else.
+        manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let self, let motion else { return }
             // `attitude` is in radians; the whole scene thinks in degrees.
             self.roll = motion.attitude.roll * 180.0 / .pi
