@@ -267,25 +267,32 @@ struct ClassroomScene: View {
         let boardTop = h * 0.5 + (h * 0.115 - h * 0.5) * perspective
 
         return ZStack {
+            // A pale face, not a paper-coloured one. Filled with `paper` the
+            // clock was the same value as the wall behind it and the only
+            // things left visible were a thin rim and two stubby hands, which
+            // at screenshot size read as a caret "^" floating on a white
+            // rectangle — a rendering bug, to anyone looking at it.
             Circle()
-                .fill(AppTheme.paper)
+                .fill(AppTheme.chalk.opacity(0.92))
             Circle()
-                .strokeBorder(AppTheme.ink.opacity(0.28), lineWidth: rim)
+                .strokeBorder(AppTheme.ink.opacity(0.30), lineWidth: rim)
 
-            // Hour hand towards four, minute hand towards eight.
+            // Hour hand towards four, minute hand towards eight. Longer than
+            // they were: at 0.22 of the face they were shorter than the rim is
+            // wide and did not read as hands at all.
             Rectangle()
-                .fill(AppTheme.ink.opacity(0.45))
-                .frame(width: hand, height: size * 0.22)
-                .offset(y: -size * 0.11)
+                .fill(AppTheme.ink.opacity(0.50))
+                .frame(width: hand, height: size * 0.30)
+                .offset(y: -size * 0.15)
                 .rotationEffect(.degrees(120))
             Rectangle()
-                .fill(AppTheme.ink.opacity(0.45))
-                .frame(width: hand, height: size * 0.33)
-                .offset(y: -size * 0.165)
+                .fill(AppTheme.ink.opacity(0.50))
+                .frame(width: hand, height: size * 0.40)
+                .offset(y: -size * 0.20)
                 .rotationEffect(.degrees(240))
 
             Circle()
-                .fill(AppTheme.ink.opacity(0.45))
+                .fill(AppTheme.ink.opacity(0.50))
                 .frame(width: hand * 1.6, height: hand * 1.6)
         }
         .frame(width: size, height: size)
@@ -527,7 +534,20 @@ struct ClassroomScene: View {
 
     private func deskRow(slot: Int, w: CGFloat, h: CGFloat) -> some View {
         let widths: [CGFloat] = [0.42, 0.58, 0.76]
-        let centres: [CGFloat] = [0.700, 0.800, 0.888]
+        // Where each row's head sits vertically.
+        //
+        // These were [0.700, 0.800, 0.888], which put the nearest heads most of
+        // the way down the frame with an empty band of wall between them and the
+        // board. Measured off a screenshot: the board's lower edge sat at 40% of
+        // the frame and the first head started at 69%, so twenty-nine per cent
+        // of the picture was nothing. In a real seat, a person one and a half
+        // metres away subtends about five degrees above the horizon — their head
+        // crosses the board's lower third, which is the whole complaint the
+        // piece is built on.
+        //
+        // The floor line is at 48%; these centres put the far head just below it
+        // and let the near ones climb across the board.
+        let centres: [CGFloat] = [0.545, 0.655, 0.765]
         let bw = w * widths[slot]
         let deskH = h * 0.028
         let studentW = bw * 0.23

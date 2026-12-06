@@ -171,8 +171,17 @@ def judge(metrics, base, captured_at):
         F.append({"rule": rule, "shot": shot, "msg": msg})
 
     for shot, m in metrics.items():
-        if m["size"] != list(th["size"]):
-            add("V01", shot, f'尺寸 {m["size"]} ≠ {th["size"]}')
+        # Aspect and a floor on resolution, not an exact pixel count.
+        #
+        # The threshold used to be 2064×2752, which is one specific iPhone. The
+        # CI now shoots on whatever simulator is listed first, and an iPad shot
+        # is not a worse screenshot — it was failing a rule that was really
+        # asserting "shot on the device I happened to use". What matters is that
+        # it came off an iOS screen at a resolution worth measuring.
+        w_px, h_px = m["size"]
+        ratio = w_px / h_px if h_px else 0
+        if min(w_px, h_px) < 1100 or not (0.60 <= ratio <= 0.80):
+            add("V01", shot, f'尺寸 {m["size"]} 不像 iOS 屏幕（宽高比 {ratio:.2f}）')
 
         if shot in BOARD_SHOTS:
             if not (th["board_area_min"] <= m["board_area"] <= th["board_area_max"]):
