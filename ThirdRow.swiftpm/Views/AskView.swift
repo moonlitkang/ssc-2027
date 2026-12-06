@@ -41,13 +41,13 @@ struct AskView: View {
             Spacer()
 
             Text(title)
-                .font(.system(size: 18, weight: .medium))
+                .font(TypeScale.font(.body, .medium))
                 .foregroundColor(AppTheme.ink)
                 .multilineTextAlignment(.center)
                 .opacity(visible ? 1 : 0)
 
             Text(l10n.t("Anyone will do."))
-                .font(.system(size: 14))
+                .font(TypeScale.font(.callout))
                 .foregroundColor(AppTheme.inkSoft)
                 .opacity(visible ? 1 : 0)
                 .padding(.top, 8)
@@ -59,7 +59,7 @@ struct AskView: View {
                         onChoose(source)
                     } label: {
                         Text(l10n.t(source.button))
-                            .font(.system(size: 16, weight: .medium))
+                            .font(TypeScale.font(.body, .medium))
                             .frame(maxWidth: 360)
                             .padding(.vertical, 15)
                             .frame(maxWidth: .infinity)

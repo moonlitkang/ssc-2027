@@ -60,12 +60,12 @@ struct RecapView: View {
             Spacer(minLength: 12)
 
             Text("\(Int(seconds))")
-                .font(.system(size: 68, weight: .semibold, design: .monospaced))
+                .font(TypeScale.font(.numeral, .semibold, .monospaced))
                 .foregroundColor(AppTheme.ink)
                 .opacity(numberVisible ? 1 : 0)
 
             Text(l10n.t("seconds of squinting."))
-                .font(.system(size: 15))
+                .font(TypeScale.font(.callout))
                 .foregroundColor(AppTheme.inkSoft)
                 .opacity(numberVisible ? 1 : 0)
 
@@ -74,7 +74,7 @@ struct RecapView: View {
             // written into the app.
             if !ink.isEmpty {
                 Text(l10n.inkLine(strokes: ink.strokes, centimetres: ink.lengthCM))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
                     .multilineTextAlignment(.center)
                     .padding(.top, 2)
@@ -90,7 +90,7 @@ struct RecapView: View {
                 // Shown even when it is zero: writing straight through means the
                 // board was never consulted, and that is worth saying too.
                 Text(l10n.pauseLine(pauses: ink.pauses))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
                     .multilineTextAlignment(.center)
                     .padding(.top, 2)
@@ -103,7 +103,7 @@ struct RecapView: View {
             // and read it. The answer is the point; the working lives in the
             // comment on `hoursPerYear`.
             Text(l10n.hoursPerYear(hoursPerYear))
-                .font(.system(size: 15, weight: .medium))
+                .font(TypeScale.font(.callout, .medium))
                 .foregroundColor(AppTheme.ink)
                 .multilineTextAlignment(.center)
                 .padding(.top, 14)
@@ -117,15 +117,15 @@ struct RecapView: View {
             // told what that leaves.
             VStack(spacing: 6) {
                 Text(l10n.t("Fifteen pairs of glasses\nin a class of fifty."))
-                    .font(.system(size: 18, weight: .medium))
+                    .font(TypeScale.font(.body, .medium))
                     .foregroundColor(AppTheme.ink)
 
                 Text(l10n.t("Seventy-one percent are short-sighted."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.ink)
 
                 Text(l10n.t("Mine is one of them."))
-                    .font(.system(size: 13))
+                    .font(TypeScale.font(.micro))
                     .foregroundColor(AppTheme.inkSoft)
                     .padding(.top, 2)
             }
@@ -133,7 +133,7 @@ struct RecapView: View {
             .padding(.bottom, 3)
 
             Text(l10n.t("Source: National Health Commission, 2024."))
-                .font(.system(size: 9))
+                .font(TypeScale.font(.micro))
                 .foregroundColor(AppTheme.inkSoft.opacity(0.75))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 6)
@@ -150,15 +150,15 @@ struct RecapView: View {
             // broken. The player's own answer is in the list, unedited.
             VStack(spacing: 5) {
                 Text(l10n.t("Your parents blamed the phone."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
 
                 Text(l10n.t("Your teacher blamed the light."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
 
                 Text(l10n.t("You blamed yourself."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.ink)
             }
             .multilineTextAlignment(.center)
@@ -172,17 +172,17 @@ struct RecapView: View {
             // hierarchy: what you saw, and what it means.
             VStack(spacing: 8) {
                 Text(l10n.t("Nobody read it off the board."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
                     .multilineTextAlignment(.center)
 
                 Text(l10n.t("We all read it off each other."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
                     .multilineTextAlignment(.center)
 
                 Text(l10n.t("Nobody in that room thought the room was the problem."))
-                    .font(.system(size: 18, weight: .medium))
+                    .font(TypeScale.font(.body, .medium))
                     .foregroundColor(AppTheme.ink)
                     .multilineTextAlignment(.center)
                     .padding(.top, 6)
@@ -196,7 +196,7 @@ struct RecapView: View {
                     onAskMissing()
                 } label: {
                     Text(l10n.t("There was one more person in the room."))
-                        .font(.system(size: 13))
+                        .font(TypeScale.font(.micro))
                         .foregroundColor(AppTheme.inkSoft)
                         .underline()
                         .multilineTextAlignment(.center)

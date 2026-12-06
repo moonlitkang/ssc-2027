@@ -131,14 +131,23 @@ struct ClassroomScene: View {
                 eyeChart(w: w, h: h)
                 timetable(w: w, h: h)
                 teacherDesk(w: w, h: h)
+                    // The desk stands on the floor, so it casts. The shadow is
+                    // applied inside the blur on purpose: a shadow in a
+                    // defocused part of the room is itself defocused, and
+                    // putting it outside would have drawn a crisp dark edge
+                    // around a blurred desk — the one thing that would have
+                    // made the blur look like an effect instead of an eye.
+                    .contactShadow(height: 0.16, canvasWidth: w)
                     .blur(radius: defocus.radius(at: Defocus.Distance.teacherDesk, width: w))
 
                 ForEach(slots, id: \.self) { slot in
                     deskRow(slot: slot, w: w, h: h)
+                        .contactShadow(height: 0.22, canvasWidth: w)
                         .blur(radius: defocus.radius(at: Defocus.Distance.headsAhead, width: w))
                 }
 
                 yourDesk(w: w, h: h)
+                    .contactShadow(height: 0.07, canvasWidth: w)
                     .blur(radius: defocus.radius(at: Defocus.Distance.yourDesk, width: w))
             }
             .clipped()

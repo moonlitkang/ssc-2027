@@ -63,7 +63,7 @@ struct BedtimeView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(l10n.t("That night."))
-                .font(.system(size: 17, weight: .medium))
+                .font(TypeScale.font(.body, .medium))
                 .foregroundColor(AppTheme.inkSoft)
                 .opacity(visible ? 1 : 0)
                 .padding(.top, 24)
@@ -80,17 +80,17 @@ struct BedtimeView: View {
             // measurement, not a headline.
             HStack {
                 Text(l10n.t("Right eye"))
-                    .font(.system(size: 12))
+                    .font(TypeScale.font(.micro))
                     .foregroundColor(AppTheme.inkSoft)
                 Spacer()
                 Text("−\(prescription) D")
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(TypeScale.font(.micro, .regular, .monospaced))
                     .foregroundColor(AppTheme.inkSoft)
             }
             .padding(.top, 14)
 
             Text(l10n.t(line ?? "Lights off. One more chapter."))
-                .font(.system(size: 13))
+                .font(TypeScale.font(.micro))
                 .foregroundColor(AppTheme.inkSoft)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
@@ -103,7 +103,7 @@ struct BedtimeView: View {
                     chooseSleep()
                 } label: {
                     Text(l10n.t("Ten more minutes, then sleep."))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(TypeScale.font(.body, .semibold))
                         .padding(.horizontal, 22)
                         .padding(.vertical, 14)
                         .frame(maxWidth: 380)
@@ -116,7 +116,7 @@ struct BedtimeView: View {
                     chooseMore()
                 } label: {
                     Text(l10n.t("One more chapter."))
-                        .font(.system(size: 15))
+                        .font(TypeScale.font(.callout))
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
                         .frame(maxWidth: 380)

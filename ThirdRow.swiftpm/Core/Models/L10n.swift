@@ -210,5 +210,13 @@ final class L10n: ObservableObject {
         "Your parents blamed the phone.": "家里说，是手机。",
         "Your teacher blamed the light.": "老师说，是光线。",
         "You blamed yourself.": "你说是你自己。",
+
+        // Spoken to VoiceOver, never drawn. The board is the one thing on
+        // screen whose label cannot be its own content — it is a picture of
+        // chalk, and a screen reader has no way in without these.
+        "The board, six metres away. You cannot read it from here.": "黑板，六米远。你在这里看不清。",
+        "Double-tap to squint for as long as it helps.": "双击，眯一会儿。能清楚多久就多久。",
+        "Sound on": "声音开",
+        "Sound off": "声音关",
     ]
 }

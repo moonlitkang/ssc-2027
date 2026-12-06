@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import UIKit
 
 /// Core mechanic.
 ///
@@ -71,8 +72,16 @@ final class EyeState: ObservableObject {
     private var reliefSeconds: Double = .infinity
     private var reliefFloor: Double = 1.0
 
-    private var timer: Timer?
-    private var tickCount = 0
+    private var displayLink: CADisplayLink?
+    private let linkTarget = DisplayLinkTarget()
+    private var lastTimestamp: CFTimeInterval = 0
+
+    /// Time accumulated since the last strain notification. This used to be a
+    /// tick count (`tickCount % 6`), which silently meant "every 0.2 s" only
+    /// while the clock ran at exactly 30 Hz. Driving from the display link
+    /// means the rate is whatever the screen is doing, so the notification is
+    /// now paced by elapsed time and cannot drift.
+    private var strainNotifyAccumulator: Double = 0
 
     /// Capture builds freeze the clock at the second they were asked for.
     /// Without this the timer keeps running after the beat is set up, so a
@@ -93,13 +102,47 @@ final class EyeState: ObservableObject {
     private var actSquintedSeconds: Double = 0
 
     init() {
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            self?.tick(1.0 / 30.0)
-        }
+        // A display link, not a timer.
+        //
+        // `Timer` fires whenever it feels like it — typically off the frame
+        // boundary — so every tick changed the model and invalidated the
+        // view tree at a moment the renderer was not going to draw. The
+        // picture was therefore always one frame stale, and the cost was paid
+        // 30 times a second regardless. A display link lands on the frame and
+        // reports the real interval, so the math below is in seconds rather
+        // than in assumptions about the clock.
+        linkTarget.owner = self
+        let link = CADisplayLink(
+            target: linkTarget,
+            selector: #selector(DisplayLinkTarget.step(_:))
+        )
+        // 30 was the old rate and it is enough for this: nothing here moves
+        // faster than a hand. Asking for more would spend battery to animate
+        // the same picture twice.
+        link.preferredFrameRateRange = CAFrameRateRange(
+            minimum: 30, maximum: 60, preferred: 30
+        )
+        link.add(to: .main, forMode: .common)
+        displayLink = link
     }
 
     deinit {
-        timer?.invalidate()
+        displayLink?.invalidate()
+    }
+
+    fileprivate func advance(_ link: CADisplayLink) {
+        // The first callback has no interval to measure against.
+        guard lastTimestamp > 0 else {
+            lastTimestamp = link.timestamp
+            return
+        }
+        // Clamped: a launch, a screenshot, or a stall on the simulator can
+        // hand back a multi-second delta, and at that size the decay terms
+        // jump straight to their limits. The eye should never age faster than
+        // the wall clock permits.
+        let dt = min(link.timestamp - lastTimestamp, 0.1)
+        lastTimestamp = link.timestamp
+        tick(dt)
     }
 
     private func tick(_ dt: Double) {
@@ -111,8 +154,9 @@ final class EyeState: ObservableObject {
             sustain = max(reliefFloor, 1.0 - spent * 0.16)
             strain = min(1.0, strain + dt * 0.055)
             squintedSeconds += dt
-            tickCount += 1
-            if tickCount % 6 == 0 {
+            strainNotifyAccumulator += dt
+            if strainNotifyAccumulator >= 0.2 {
+                strainNotifyAccumulator = 0
                 onStrainChange?(strain)
             }
         } else {
@@ -187,5 +231,19 @@ final class EyeState: ObservableObject {
         strain = min(1.0, seconds * 0.055)
         sustain = max(reliefFloor, 1.0 - max(0.0, seconds - reliefSeconds) * 0.16)
         frozen = true
+    }
+}
+
+/// Holds the display link's target weakly.
+///
+/// `CADisplayLink` retains its target, and the target is this object when the
+/// target is the view model itself — which is a retain cycle with a 60 Hz
+/// heartbeat. The proxy breaks it, and `weak` means a torn-down model stops
+/// being ticked the moment it goes away rather than at the next crash.
+private final class DisplayLinkTarget: NSObject {
+    weak var owner: EyeState?
+
+    @objc func step(_ link: CADisplayLink) {
+        owner?.advance(link)
     }
 }

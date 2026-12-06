@@ -263,7 +263,29 @@ def judge(facts, base, strict=False):
             f'{b["file"]}:{b["line"]}')
 
     # G04 阴影方向
+    #
+    # The rule is about where shadows point, and `ContactShadow` cannot be
+    # checked that way: its offsets are computed at runtime from an object's
+    # height (`x: reach, y: reach`), so the literal reader sees zero and would
+    # report a violation on the one file that gets the direction right by
+    # construction. The direction lives in `LightRig` instead, so that is what
+    # gets checked — a positive offset constant means every shadow this project
+    # casts falls down and to the right, whatever the modifier passes it.
+    rig = PKG / "Utilities" / "ContactShadow.swift"
+    if rig.exists():
+        rig_src = rig.read_text(encoding="utf-8")
+        m = re.search(r"static let offsetPerHeight:\s*CGFloat\s*=\s*(-?[0-9.]+)", rig_src)
+        if not m:
+            add("G04", "BLOCK", "ContactShadow.swift 里找不到 offsetPerHeight 常量，无法判定光源方向",
+                "Utilities/ContactShadow.swift")
+        elif float(m.group(1)) <= 0:
+            add("G04", "BLOCK",
+                f"LightRig.offsetPerHeight = {m.group(1)} —— 光源在左上，影子必须落向右下",
+                "Utilities/ContactShadow.swift")
+
     for s in facts["shadows"]:
+        if s["file"].endswith("ContactShadow.swift"):
+            continue
         if s["x"] < 0 or s["y"] <= 0:
             add("G04", "BLOCK", f'阴影方向违规 x={s["x"]} y={s["y"]}（光源在左上，影子必须落向右下）',
                 f'{s["file"]}:{s["line"]}')

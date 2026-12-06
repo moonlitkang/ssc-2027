@@ -32,7 +32,7 @@ struct StageView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(l10n.t(act.caption))
-                .font(.system(size: 17, weight: .medium))
+                .font(TypeScale.font(.body, .medium))
                 .foregroundColor(AppTheme.inkSoft)
                 .multilineTextAlignment(.center)
                 .opacity(captionVisible ? 1 : 0)
@@ -58,29 +58,61 @@ struct StageView: View {
                             updateProgress()
                         }
                 )
+                // The whole mechanic is a press-and-hold on a picture. VoiceOver
+                // cannot press and hold, and it cannot see the picture either,
+                // so without this the piece is a blank rectangle with a strain
+                // meter attached. A double-tap squints for as long as the act
+                // needs, which is the same outcome by a different gesture.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(l10n.t("The board, six metres away. You cannot read it from here."))
+                .accessibilityValue(l10n.t(lateLine ?? act.hint))
+                .accessibilityHint(l10n.t("Double-tap to squint for as long as it helps."))
+                .accessibilityAddTraits(.isImage)
+                .accessibilityAction {
+                    SoundPlayer.shared.breathe(inhaling: true)
+                    // The ordinary gesture, not the capture shortcut: the
+                    // capture path freezes the clock so a screenshot does not
+                    // drift, and a frozen clock would leave a VoiceOver user
+                    // with a strain meter that never moves again.
+                    eye.beginSquint()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                        eye.endSquint()
+                        SoundPlayer.shared.breathe(inhaling: false)
+                        SoundPlayer.shared.stopStrain()
+                        updateProgress()
+                    }
+                }
 
             VStack(spacing: 7) {
                 StrainBar(value: eye.strain)
                     .frame(height: 12)
+                    .accessibilityElement()
+                    .accessibilityLabel(l10n.t("Eye strain"))
+                    .accessibilityValue("\(Int(eye.strain * 100))%")
 
                 HStack {
                     Text(l10n.t("Eye strain"))
-                        .font(.system(size: 12))
+                        .font(TypeScale.font(.micro))
                         .foregroundColor(AppTheme.inkSoft)
 
                     Spacer()
 
                     Button(action: toggleSound) {
                         Image(systemName: soundOn ? "speaker.wave.2" : "speaker.slash")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(TypeScale.font(.micro, .semibold))
                             .foregroundColor(AppTheme.inkSoft)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                     }
                     .buttonStyle(.plain)
+                    // An SF Symbol in a button reads as "button" and nothing
+                    // else. The icon is the only thing on this screen a
+                    // screen reader cannot infer, because it is the only
+                    // control whose label is a picture.
+                    .accessibilityLabel(l10n.t(soundOn ? "Sound on" : "Sound off"))
 
                     Text(l10n.rowLabel(act.row))
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(TypeScale.font(.micro, .regular, .monospaced))
                         .foregroundColor(AppTheme.inkSoft)
                 }
             }
@@ -89,7 +121,7 @@ struct StageView: View {
             // Fixed height on purpose: the late lines are longer than the hint,
             // and the scene above must not jump when one replaces the other.
             Text(l10n.t(lateLine ?? act.hint))
-                .font(.system(size: 13))
+                .font(TypeScale.font(.micro))
                 .foregroundColor(AppTheme.inkSoft)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
@@ -105,7 +137,7 @@ struct StageView: View {
                 onNext()
             } label: {
                 Text(l10n.t(act.advance))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(TypeScale.font(.body, .semibold))
                     .padding(.horizontal, 22)
                     .padding(.vertical, 14)
                     .frame(maxWidth: 380)

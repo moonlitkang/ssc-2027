@@ -105,7 +105,7 @@ struct IrreversibleView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(l10n.t("You are twenty-six."))
-                .font(.system(size: 17, weight: .medium))
+                .font(TypeScale.font(.body, .medium))
                 .foregroundColor(AppTheme.inkSoft)
                 .opacity(visible ? 1 : 0)
                 .padding(.top, 24)
@@ -137,7 +137,7 @@ struct IrreversibleView: View {
                     // The sentence. It is the only thing on screen that can
                     // ever resolve, and it only does so inside the band.
                     Text(l10n.t("Some blur, once it starts, never comes back."))
-                        .font(.system(size: 21, weight: .medium))
+                        .font(TypeScale.font(.title, .medium))
                         .foregroundColor(AppTheme.ink)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 26)
@@ -151,17 +151,17 @@ struct IrreversibleView: View {
 
             HStack {
                 Text(l10n.t("Right eye"))
-                    .font(.system(size: 12))
+                    .font(TypeScale.font(.micro))
                     .foregroundColor(AppTheme.inkSoft)
                 Spacer()
                 Text("−\(prescription) D")
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(TypeScale.font(.micro, .regular, .monospaced))
                     .foregroundColor(AppTheme.inkSoft)
             }
             .padding(.top, 14)
 
             Text(l10n.t(line ?? instruction))
-                .font(.system(size: 13))
+                .font(TypeScale.font(.micro))
                 .foregroundColor(AppTheme.inkSoft)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
@@ -174,7 +174,7 @@ struct IrreversibleView: View {
                 onDone()
             } label: {
                 Text(l10n.t("Go on"))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(TypeScale.font(.body, .semibold))
                     .padding(.horizontal, 22)
                     .padding(.vertical, 14)
                     .frame(maxWidth: 380)

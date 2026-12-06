@@ -250,7 +250,7 @@ struct RootView: View {
                 l10n.toggle()
             } label: {
                 Text(l10n.toggleLabel)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(TypeScale.font(.micro, .semibold))
                     .foregroundColor(AppTheme.inkSoft)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)

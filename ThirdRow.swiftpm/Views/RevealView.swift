@@ -49,7 +49,7 @@ struct RevealView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(l10n.t("Then someone handed me a pair of glasses."))
-                .font(.system(size: 17, weight: .medium))
+                .font(TypeScale.font(.body, .medium))
                 .foregroundColor(AppTheme.inkSoft)
                 .multilineTextAlignment(.center)
                 .opacity(captionOpacity)
@@ -73,12 +73,12 @@ struct RevealView: View {
             // Two lines share one slot, in order, so the layout never moves.
             ZStack(alignment: .top) {
                 Text(l10n.t(lastAct.note))
-                    .font(.system(size: 15, weight: .medium, design: .monospaced))
+                    .font(TypeScale.font(.callout, .medium, .monospaced))
                     .foregroundColor(AppTheme.ink)
                     .opacity(noteOpacity)
 
                 Text(l10n.t("It took less than a second."))
-                    .font(.system(size: 14))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft)
                     .opacity(closingOpacity)
             }
@@ -146,7 +146,7 @@ struct RevealView: View {
             .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
 
             Text(l10n.t(pageImage == nil ? "You didn't write it down." : "What you wrote down."))
-                .font(.system(size: 11))
+                .font(TypeScale.font(.micro))
                 .foregroundColor(AppTheme.inkSoft)
                 // The label used to sit bare on the desk at ten points, which
                 // read as a smudge rather than a caption. It gets its own strip

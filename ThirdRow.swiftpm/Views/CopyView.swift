@@ -31,10 +31,10 @@ struct CopyView: View {
         VStack(spacing: 0) {
             VStack(spacing: 5) {
                 Text(l10n.t(source.arrival))
-                    .font(.system(size: 17, weight: .medium))
+                    .font(TypeScale.font(.body, .medium))
                     .foregroundColor(AppTheme.inkSoft)
                 Text(l10n.t("You write it down."))
-                    .font(.system(size: 15))
+                    .font(TypeScale.font(.callout))
                     .foregroundColor(AppTheme.inkSoft.opacity(0.85))
             }
             .multilineTextAlignment(.center)
@@ -58,7 +58,7 @@ struct CopyView: View {
             Text(l10n.t(source == .teacher
                         ? "A page number is not an answer."
                         : "You can't check it against the board."))
-                .font(.system(size: 13))
+                .font(TypeScale.font(.micro))
                 .foregroundColor(AppTheme.inkSoft)
                 .padding(.top, 14)
 
@@ -69,7 +69,7 @@ struct CopyView: View {
                 Text(isLast
                      ? l10n.t("Put on your glasses")
                      : l10n.t("Put the pencil down"))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(TypeScale.font(.body, .semibold))
                     .padding(.horizontal, 22)
                     .padding(.vertical, 14)
                     .frame(maxWidth: .infinity)
