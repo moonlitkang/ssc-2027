@@ -129,6 +129,15 @@ jobs:
       - name: Build for simulator
         working-directory: ThirdRow.swiftpm
         run: |
+          # The archive's derived data has to go before this runs.
+          #
+          # Both builds synthesise `AppPlaygroundDefaultAssetCatalog.xcassets`,
+          # and leaving two derived-data roots alive means actool is handed two
+          # paths to the same synthesised catalogue — whichever build runs
+          # second dies with "Multiple commands produce GeneratedAssetSymbols.o".
+          # Deleting it first is safe: the ipa is already zipped and published
+          # by this point.
+          rm -rf build-device
           set -o pipefail
           xcodebuild -scheme ThirdRow \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
@@ -183,6 +192,19 @@ jobs:
           name: thirdrow-shots
           path: shot-*.png
           if-no-files-found: warn
+
+      # Also to the release, for the same reason the ipa goes there: an
+      # artifact cannot be fetched without a token, and looking at the picture
+      # is the entire point of taking it.
+      - name: Publish the screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          if ls shot-*.png >/dev/null 2>&1; then
+            gh release upload latest shot-*.png --clobber || true
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # A channel for the error text. Job logs require authentication and the
       # machine driving this has no token, so a failed build was previously

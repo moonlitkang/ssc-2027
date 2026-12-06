@@ -14,3 +14,9 @@ screen.png
 # scratch
 _*
 *.crdownload
+dist/
+_ipa_check/
+shot-*.png
+build.log
+archive.log
+failure.md
