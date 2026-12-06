@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "changelog": [
+    {
+      "at": "2026-12-06T23:45:39",
+      "reason": "初始基线：docs/screens 现有 5 张（2026-12-06，注意含系统横幅）"
+    },
+    {
+      "at": "2026-12-06T23:48:05",
+      "captured_at": "2026-10-21",
+      "reason": "初始基线：docs/screens 现有 5 张（2026-10-21，早于 10-24 的房间后退特性，仅作历史记录）"
+    },
+    {
+      "at": "2026-12-06T23:49:01",
+      "captured_at": "2026-10-21",
+      "reason": "初始基线：docs/screens 现有 5 张（2026-10-21，早于 10-24 房间后退特性，仅作历史记录）"
+    },
+    {
+      "at": "2026-12-06T23:49:18",
+      "captured_at": "2026-10-21",
+      "reason": "阈值重标定：清晰度改用边缘峰值（方差被面积稀释，02 误报 0.01）；主色簇改用 ≥1% 面积口径（模糊渐变会制造大量细簇）。row3_min 0.25 / row7_max 0.15 由预期模糊半径换算：第 3 排 0.59pt≈1.6px、第 7 排 7.10pt≈19px（2064px 截图 ÷ 766pt 画布）。"
+    }
+  ],
+  "thresholds": {
+    "size": [
+      2064,
+      2752
+    ],
+    "board_area_min": 0.02,
+    "board_area_max": 0.6,
+    "board_absent_max": 0.005,
+    "board_luma_max": 0.3,
+    "sharp_ratio_row3_min": 0.25,
+    "sharp_ratio_row7_max": 0.15,
+    "sharp_ratio_glasses_gain": 2.0,
+    "area_shrink_factor": 1.15,
+    "occlusion_row3_max": 0.05,
+    "occlusion_row7_min": 0.08,
+    "palette_scene_max": 16,
+    "palette_text_max": 6,
+    "top_edge_delta_max": 0.004,
+    "top_light_delta_max": 0.05,
+    "board_area_drift_max": 0.15
+  },
+  "shots": {
+    "01-intro.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 3.521047413016045e-07,
+      "board_bbox": null,
+      "board_area": 0.0,
+      "board_luma": null,
+      "board_peak": 0.0,
+      "occlusion": 0.0,
+      "fg_peak": 0.8384314179420471,
+      "sharp_ratio": 0.0,
+      "palette": 2,
+      "palette_fine": 12,
+      "top_edge": 0.008238413371145725,
+      "top_light": 0.9888184167253935
+    },
+    "02-row3.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 0.14292195527988102,
+      "board_bbox": [
+        192,
+        370,
+        1370,
+        1075
+      ],
+      "board_area": 0.14620973330178474,
+      "board_luma": 0.17952050268650055,
+      "board_peak": 0.03832137584686279,
+      "occlusion": 0.00035953260761010684,
+      "fg_peak": 0.523364782333374,
+      "sharp_ratio": 0.07322115881777609,
+      "palette": 13,
+      "palette_fine": 28,
+      "top_edge": 0.03818627819418907,
+      "top_light": 0.8825082217524078
+    },
+    "03-row7.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 0.143477048404543,
+      "board_bbox": [
+        192,
+        370,
+        1370,
+        1075
+      ],
+      "board_area": 0.14620973330178474,
+      "board_luma": 0.17248867452144623,
+      "board_peak": 0.007843181490898132,
+      "occlusion": 0.00035953260761010684,
+      "fg_peak": 0.5613150000572205,
+      "sharp_ratio": 0.01397286993951453,
+      "palette": 10,
+      "palette_fine": 31,
+      "top_edge": 0.012729374691843987,
+      "top_light": 0.9788583509513742
+    },
+    "04-glasses.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 0.1563859124301424,
+      "board_bbox": [
+        192,
+        382,
+        1370,
+        1138
+      ],
+      "board_area": 0.15678660762574365,
+      "board_luma": 0.1722126305103302,
+      "board_peak": 0.15164312720298767,
+      "occlusion": 0.0003358271609544954,
+      "fg_peak": 0.2935923933982849,
+      "sharp_ratio": 0.5165090465994121,
+      "palette": 10,
+      "palette_fine": 27,
+      "top_edge": 0.016772454604506493,
+      "top_light": 0.9692682640357059
+    },
+    "05-recap.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 3.521047413016045e-07,
+      "board_bbox": null,
+      "board_area": 0.0,
+      "board_luma": null,
+      "board_peak": 0.0,
+      "occlusion": 0.0,
+      "fg_peak": 0.3862784802913666,
+      "sharp_ratio": 0.0,
+      "palette": 1,
+      "palette_fine": 2,
+      "top_edge": 0.008302029222249985,
+      "top_light": 0.9888066713648109
+    }
+  },
+  "updated": "2026-12-06T23:49:01",
+  "shots_captured_at": "2026-10-21",
+  "source_commit": "d9144e2",
+  "metric_notes": {
+    "sharp_ratio": "黑板区 99.5 分位 |拉普拉斯| ÷ 前景同项。改用峰值而非方差：方差被区域面积稀释。",
+    "board_area": "黑板外接框面积 ÷ 画面面积（外接框用 5% 行列密度阈值，避免通知横幅文字污染）。",
+    "palette": "量化到 32 色后面积 ≥1% 的主色簇数；palette_fine 是 ≥0.15% 的细簇数，仅作诊断。",
+    "occlusion": "黑板外接框底边 12% 带内暖色暗像素（r>g+0.02 且 r>b+0.03 且亮度<0.5）占比。"
+  }
+}

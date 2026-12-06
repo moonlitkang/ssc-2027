@@ -6,8 +6,10 @@ ThirdRow.swiftpm/.swiftpm/xcode/xcuserdata/
 dist/
 refs/
 .workbuddy/
+# 根目录的分析/草稿文档留在本地；需要随仓库交接的规格已移到 docs/plan/ 并纳入版本库
 SSC2027_*.md
 项目交接报告.md
+screen.png
 
 # scratch
 _*

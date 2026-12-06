@@ -19,7 +19,7 @@ struct PencilCanvas: UIViewRepresentable {
         view.alwaysBounceHorizontal = false
         view.tool = PKInkingTool(
             .pen,
-            color: UIColor(red: 0.16, green: 0.16, blue: 0.18, alpha: 1.0),
+            color: AppTheme.pencilInk,
             width: 2.4
         )
         view.delegate = context.coordinator

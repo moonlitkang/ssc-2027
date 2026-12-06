@@ -9,6 +9,16 @@ workflows:
         APP_PACKAGE: ThirdRow.swiftpm
         SCHEME: ThirdRow
     scripts:
+      - name: Guard rails
+        script: |
+          set -e
+          PY=$(command -v python3 || command -v python)
+          echo "python: $PY"
+          echo "=== guard ==="
+          "$PY" tools/guard.py
+          echo "=== guard selftest ==="
+          "$PY" tools/guard_selftest.py
+
       - name: Toolchain
         script: |
           echo "=== macOS ==="
@@ -41,6 +51,11 @@ workflows:
           echo "bundle id: $BID"
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b || true
+          # A clean status bar, and a best-effort attempt at silencing banners.
+          # The DND write is unverified on CI images; visual_check V05 is the
+          # thing that actually catches a banner in the shots.
+          xcrun simctl status_bar booted override --time "9:41" --dataNetwork wifi --wifiMode active --cellularMode active --operatorName "" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl spawn booted defaults write com.apple.ncprefs dnd_prefs -dict-add enabled -bool true || true
           xcrun simctl install booted "$APP"
           for PHASE in intro stage1 stage3 ask copy reveal recap; do
             xcrun simctl terminate booted "$BID" || true
@@ -55,6 +70,17 @@ workflows:
             echo "captured $PHASE"
           done
           ls -la shot-*.png
+          # Canonical names are what tools/visual_check.py expects.
+          mkdir -p docs/screens
+          cp shot-intro.png docs/screens/01-intro.png || true
+          cp shot-stage1.png docs/screens/02-row3.png || true
+          cp shot-stage3.png docs/screens/03-row7.png || true
+          cp shot-reveal.png docs/screens/04-glasses.png || true
+          cp shot-recap.png docs/screens/05-recap.png || true
+          # Report only: the baseline is still the stale 2026-10-21 set, so this
+          # must not fail the build until the shots have been re-baselined.
+          PY=$(command -v python3 || command -v python)
+          "$PY" tools/visual_check.py --warn || true
         # Screenshots run before the archive on purpose: if archiving fails, the
         # build still produces something worth looking at.
 
@@ -95,4 +121,5 @@ workflows:
 
     artifacts:
       - shot-*.png
+      - docs/screens/*.png
       - ThirdRow-unsigned.ipa

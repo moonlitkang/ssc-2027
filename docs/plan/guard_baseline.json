@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "changelog": [
+    {
+      "at": "2026-12-06T23:43:24",
+      "reason": "初始基线：2026-12-06 现状快照（含已知债务，见 AGENTS.md §7）"
+    },
+    {
+      "at": "2026-12-06T23:43:59",
+      "reason": "初始基线：2026-12-06 现状快照（含已知债务，见 AGENTS.md §7）"
+    }
+  ],
+  "allow": {
+    "font_sizes": [
+      9.0,
+      11.0,
+      12.0,
+      13.0,
+      14.0,
+      15.0,
+      16.0,
+      17.0,
+      18.0,
+      21.0,
+      44.0,
+      68.0
+    ],
+    "durations": [
+      0.35,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "blur_exceptions": [
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: defocus.radius(at: Defocus.Distance.teacherDesk, width: w)",
+        "line": 134,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: defocus.radius(at: Defocus.Distance.headsAhead, width: w)",
+        "line": 138,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: defocus.radius(at: Defocus.Distance.yourDesk, width: w)",
+        "line": 142,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: 1.5",
+        "line": 199,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: defocus.radius(at: act.boardDistance, width: w)",
+        "line": 318,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: defocus.radius(at: Defocus.Distance.wallChart, width: w)",
+        "line": 410,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "arg": "radius: defocus.radius(at: Defocus.Distance.wallChart, width: w)",
+        "line": 439,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      },
+      {
+        "file": "Views/CopyView.swift",
+        "arg": "radius: blur",
+        "line": 131,
+        "reason": "现状白名单，T7 迁移到光学模型时移除"
+      }
+    ],
+    "rotation_exceptions": [
+      {
+        "file": "Views/ClassroomScene.swift",
+        "deg": 120.0,
+        "line": 271,
+        "reason": "指针/笔杆角度，非装饰性旋转"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "deg": 240.0,
+        "line": 276,
+        "reason": "指针/笔杆角度，非装饰性旋转"
+      }
+    ],
+    "gradient_exceptions": []
+  },
+  "budgets": {
+    "theme_color_literals_max": 8,
+    "font_sizes_max": 6,
+    "linear_gradient_max": 4
+  },
+  "facts": {
+    "color_literals": 19,
+    "theme_color_literals": 19,
+    "font_sizes": {
+      "18": 1,
+      "14": 4,
+      "16": 3,
+      "17": 5,
+      "15": 10,
+      "13": 5,
+      "44": 1,
+      "12": 4,
+      "68": 1,
+      "21": 1,
+      "9": 1,
+      "11": 2
+    },
+    "font_dynamic": 41,
+    "durations": {
+      "0.5": 3,
+      "0.45": 2,
+      "0.8": 2,
+      "0.7": 2,
+      "0.35": 1,
+      "0.9": 1,
+      "0.6": 2,
+      "0.55": 1
+    },
+    "shadows": [
+      {
+        "file": "Utilities/ChalkText.swift",
+        "line": 23,
+        "x": 0.7,
+        "y": 0.4
+      },
+      {
+        "file": "Views/RevealView.swift",
+        "line": 146,
+        "x": 0.0,
+        "y": 2.0
+      }
+    ],
+    "blurs": [
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 134,
+        "arg": "radius: defocus.radius(at: Defocus.Distance.teacherDesk, width: w)"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 138,
+        "arg": "radius: defocus.radius(at: Defocus.Distance.headsAhead, width: w)"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 142,
+        "arg": "radius: defocus.radius(at: Defocus.Distance.yourDesk, width: w)"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 199,
+        "arg": "radius: 1.5"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 318,
+        "arg": "radius: defocus.radius(at: act.boardDistance, width: w)"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 410,
+        "arg": "radius: defocus.radius(at: Defocus.Distance.wallChart, width: w)"
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 439,
+        "arg": "radius: defocus.radius(at: Defocus.Distance.wallChart, width: w)"
+      },
+      {
+        "file": "Views/CopyView.swift",
+        "line": 131,
+        "arg": "radius: blur"
+      }
+    ],
+    "gradients": {
+      "LinearGradient": 2
+    },
+    "rotations": [
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 271,
+        "deg": 120.0
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 276,
+        "deg": 240.0
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 356,
+        "deg": -0.5
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 576,
+        "deg": -1.2
+      },
+      {
+        "file": "Views/ClassroomScene.swift",
+        "line": 588,
+        "deg": -4.0
+      },
+      {
+        "file": "Views/RevealView.swift",
+        "line": 145,
+        "deg": -1.6
+      }
+    ],
+    "timers": [
+      {
+        "file": "Core/Models/EyeState.swift",
+        "line": 45
+      },
+      {
+        "file": "Core/Models/EyeState.swift",
+        "line": 67
+      }
+    ],
+    "accessibility": 0,
+    "package": {
+      "exists": true,
+      "apple_product_types": true,
+      "path_dot": true,
+      "ios16": true,
+      "placeholder_icon": true
+    }
+  },
+  "updated": "2026-12-06T23:43:59"
+}
