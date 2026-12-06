@@ -14,20 +14,23 @@ name: build
 # with Sideloadly and the author's own free Apple ID, which is the only route
 # available without a paid developer account.
 on:
+  # Push-to-build. Dispatch needs an authenticated client, and this machine has
+  # neither `gh` nor a token; the SSH key that pushes can trigger a run, so the
+  # push is the trigger. Actions minutes are free for public repositories.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       phases:
-        description: "Space-separated beats to photograph (intro stage1 stage2 stage3 stage3squint stage3fog ask copy interlude reveal recap)"
+        description: "Space-separated beats to photograph (intro stage1 stage3 reveal bedtime irreversible irreversibleNoSensor recap)"
         required: false
-        # Asking for everything took longer than the step's timeout and the run
-        # only came back with the first three. The default is the set that has
-        # never been seen rendered; pass the full list when you want all of it.
-        #
-        # stage3squint and stage3fog are the two frames the whole mechanic lives
-        # between: 0.3 s of relief, and thirteen seconds of it, after which the
-        # board is supposed to be gone. Both are unreachable without a finger on
-        # the glass, which is why they went unverified for so long.
-        default: "stage3squint stage3fog copy"
+        # Each beat costs ~20 s of relaunch and three screenshots, and a cold
+        # Intel simulator spends minutes booting. The default is the seven
+        # frames that decide whether the piece works at all.
+        default: "intro stage1 stage3 reveal bedtime irreversible recap"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -94,6 +97,25 @@ jobs:
           name: thirdrow-ipa
           path: ThirdRow-unsigned.ipa
           if-no-files-found: error
+
+      # Artifacts from a run need an authenticated client to download, and the
+      # machine this is built from has no token. A release asset is public, so
+      # the ipa can be fetched with a plain GET. Overwritten in place rather
+      # than versioned: this is a work in progress, not a release history.
+      - name: Publish the ipa as a release asset
+        run: |
+          if [ -z "${{ github.event.inputs.phases }}" ]; then
+            TAG="latest"
+          else
+            TAG="latest"
+          fi
+          echo "publishing to tag $TAG"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "Third Row — latest build" \
+              --notes "Unsigned ipa built from ${{ github.sha }}. Install with Sideloadly and a free Apple ID."
+          gh release upload "$TAG" ThirdRow-unsigned.ipa --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # The ipa is already stored above, so this step may time out freely.
       # A cold Intel simulator spends a couple of minutes on each relaunch, so
