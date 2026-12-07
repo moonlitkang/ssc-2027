@@ -582,6 +582,9 @@ struct ClassroomScene: View {
         // the way without being the picture.
         let personH: [CGFloat] = [0.115, 0.140, 0.165]
 
+        // Target: 10-15% of the board's lower band, at both acts. Enough that
+        // a head is visibly in the way; not enough to hide an equation that
+        // the next scene is built to reveal.
         let bw = w * widths[slot]
         let deskH = h * 0.028
         // `StudentSilhouette` is 0.80 as tall as it is wide, so height is set
