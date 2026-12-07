@@ -68,6 +68,19 @@ ThirdRow — Swift Student Challenge 2027 参赛作品。第一人称"近视看�
 | G14 | iOS 17/18 专有 API（`Color.mix(`、`MeshGradient`、`phaseAnimator`、`scrollPosition`、双参 `onChange`） | 平台下限是 iOS 16 |
 | G15 | `rotationEffect` 绝对值 > 8° 且不在基线白名单 | 只允许粉笔抖动与指针/笔杆角度 |
 
+## 4.5 构建工具链（硬规则）
+
+**提交物必须由 Xcode 27 或更高编译**（规则原文：*built with and run on Xcode 27 or Swift Playground 4.7 or later*）。
+
+| 事实 | 值 |
+|---|---|
+| Xcode 27 只跑 Apple Silicon | Intel 镜像最高 26.6，永远达不到 |
+| 产线 runner | `xcode-27`（arm64，公开仓库免费） |
+| 构建里必须断言 | `xcodebuild -version` 主版本 ≥ 27，否则 `exit 1` |
+| 验证方式 | 拆 ipa 读 `DTXcode`（2720 = 27.2） |
+
+细节与三条路线见 `docs/plan/BUILD_XCODE27.md`，机器自述见 `docs/probe-xcode.md`。
+
 ## 5. 固定流程（每次改动都走一遍）
 
 ```bash

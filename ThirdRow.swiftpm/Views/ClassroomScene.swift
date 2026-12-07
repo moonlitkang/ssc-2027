@@ -43,21 +43,28 @@ struct StudentSilhouette: View {
     var width: CGFloat
 
     var body: some View {
+        // Proportions matter more at this size than at 60 pt.
+        //
+        // A wide head sitting straight on a wide shoulder arc reads as a
+        // boulder, which is what the first attempt at a large foreground row
+        // produced: two rocks in front of the board. A head about a third of
+        // the shoulder width, a visible neck, and shoulders that fall away
+        // rather than bulge is enough to make it a person.
         ZStack {
             ShoulderShape()
                 .fill(AppTheme.head)
-                .frame(width: width, height: width * 0.44)
-                .offset(y: width * 0.30)
+                .frame(width: width, height: width * 0.40)
+                .offset(y: width * 0.34)
 
             Rectangle()
                 .fill(AppTheme.head)
-                .frame(width: width * 0.15, height: width * 0.14)
-                .offset(y: width * 0.12)
+                .frame(width: width * 0.13, height: width * 0.12)
+                .offset(y: width * 0.14)
 
             Ellipse()
                 .fill(AppTheme.head)
-                .frame(width: width * 0.44, height: width * 0.50)
-                .offset(y: -width * 0.04)
+                .frame(width: width * 0.34, height: width * 0.42)
+                .offset(y: -width * 0.05)
         }
         .frame(width: width, height: width * 0.80)
     }
@@ -562,7 +569,18 @@ struct ClassroomScene: View {
         // in front of the board. So each row is given a real height, and its
         // position is derived from where its desk surface sits.
         let deskY: [CGFloat] = [0.545, 0.565, 0.585]   // surface, per row
-        let personH: [CGFloat] = [0.13, 0.17, 0.21]   // head-to-shoulder block
+        // Sized from the reveal instead of from the complaint.
+        //
+        // At 0.21 the nearest row covered 44% of the board's lower band — in
+        // the December shot the board was effectively gone, and in the reveal
+        // shot, where the whole point is that the equation becomes readable,
+        // it was still half hidden behind two shapes. Occlusion that hides the
+        // thing the next scene exists to show is not the mechanic any more.
+        //
+        // These put every row's top at about 41% of the frame: a few per cent
+        // into a board whose lower edge sits at 40.7-43%, so the heads are in
+        // the way without being the picture.
+        let personH: [CGFloat] = [0.115, 0.140, 0.165]
 
         let bw = w * widths[slot]
         let deskH = h * 0.028

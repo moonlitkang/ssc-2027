@@ -78,3 +78,33 @@ environment:
 ```
 
 `build.yml` 的 `Select Xcode 27` 步骤做的就是这件事，且失败会阻断整个构建。
+
+---
+
+## 实测记录（2026-12-07，`docs/probe-xcode.md` 由 CI 自己写回）
+
+`xcode-27` 镜像的实际配置：
+
+| 项 | 值 |
+|---|---|
+| 系统 | macOS **27.0.1**（26A434），**arm64** |
+| 已装 Xcode | 27.0 / 27.1 / 27.2（默认 **27.1**，Build 27A9275） |
+| Swift | 6.4（swiftlang-6.4.0.34.1） |
+| 模拟器运行时 | iOS 27.0 / 27.1 / 27.2 |
+
+构建产物里可以读到工具链版本（`Info.plist`）：
+
+```
+DTXcode           2720        ← 27.2.0
+DTXcodeBuild      27B52
+DTSDKName         iphoneos27.2
+DTPlatformVersion 27.2
+MinimumOSVersion  16.0
+```
+
+**验收方式**：不是看 CI 的日志打印，而是拆 ipa 读 `DTXcode`。`2720` = Xcode 27.2，符合规则；之前 Intel 那版是 `1640`。
+
+## 两个已知代价
+
+1. **排队**：arm64 macOS runner 不是随时有。实测同一标签，一次 15 秒分配到，另一次排了 7 分钟。构建本身约 14 分钟，整条链路按 20-30 分钟估。
+2. **模拟器变了**：截图来自 iOS 27，`visual_check` 的调色板/边缘阈值必须按新图重标定，否则会报一堆假的「调色板膨胀」。
