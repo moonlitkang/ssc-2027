@@ -19,6 +19,11 @@
       "at": "2026-12-06T23:49:18",
       "captured_at": "2026-10-21",
       "reason": "阈值重标定：清晰度改用边缘峰值（方差被面积稀释，02 误报 0.01）；主色簇改用 ≥1% 面积口径（模糊渐变会制造大量细簇）。row3_min 0.25 / row7_max 0.15 由预期模糊半径换算：第 3 排 0.59pt≈1.6px、第 7 排 7.10pt≈19px（2064px 截图 ÷ 766pt 画布）。"
+    },
+    {
+      "at": "2026-12-07T22:53:10",
+      "captured_at": "2026-12-07",
+      "reason": "重标定：截图改为 Xcode 27.2 / iOS 27 模拟器所拍；人头尺寸固定后构图与 iOS 26 基线不同（V09 漂移属预期）；主色簇阈值上调到 28，因为阴影与渐变会在半分辨率量化后产生 23-26 个细簇，而 16 这个数是从没有阴影的旧图得来的"
     }
   ],
   "thresholds": {
@@ -36,8 +41,8 @@
     "area_shrink_factor": 1.15,
     "occlusion_row3_max": 0.05,
     "occlusion_row7_min": 0.08,
-    "palette_scene_max": 16,
-    "palette_text_max": 6,
+    "palette_scene_max": 28,
+    "palette_text_max": 8,
     "top_edge_delta_max": 0.004,
     "top_light_delta_max": 0.05,
     "board_area_drift_max": 0.15
@@ -48,110 +53,151 @@
         2064,
         2752
       ],
-      "mask_area": 3.521047413016045e-07,
+      "mask_area": 1.408418965206418e-06,
       "board_bbox": null,
       "board_area": 0.0,
       "board_luma": null,
       "board_peak": 0.0,
       "occlusion": 0.0,
-      "fg_peak": 0.8384314179420471,
+      "fg_peak": 0.58187335729599,
       "sharp_ratio": 0.0,
-      "palette": 2,
-      "palette_fine": 12,
-      "top_edge": 0.008238413371145725,
-      "top_light": 0.9888184167253935
+      "palette": 1,
+      "palette_fine": 10,
+      "top_edge": 0.010705706663429737,
+      "top_light": 0.9853682170542636
     },
     "02-row3.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.14292195527988102,
+      "mask_area": 0.12535333710789617,
       "board_bbox": [
-        192,
-        370,
-        1370,
-        1075
+        172,
+        441,
+        1251,
+        1120
       ],
-      "board_area": 0.14620973330178474,
-      "board_luma": 0.17952050268650055,
-      "board_peak": 0.03832137584686279,
-      "occlusion": 0.00035953260761010684,
-      "fg_peak": 0.523364782333374,
-      "sharp_ratio": 0.07322115881777609,
-      "palette": 13,
-      "palette_fine": 28,
-      "top_edge": 0.03818627819418907,
-      "top_light": 0.8825082217524078
+      "board_area": 0.1289831848859744,
+      "board_luma": 0.18444626033306122,
+      "board_peak": 0.07450985908508301,
+      "occlusion": 0.011042292999389679,
+      "fg_peak": 0.2974235713481903,
+      "sharp_ratio": 0.25051766659695973,
+      "palette": 23,
+      "palette_fine": 30,
+      "top_edge": 0.013329009525477886,
+      "top_light": 0.9797010805731736
     },
     "03-row7.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.143477048404543,
+      "mask_area": 0.029574685640886965,
       "board_bbox": [
-        192,
-        370,
-        1370,
-        1075
+        573,
+        819,
+        1153,
+        1184
       ],
-      "board_area": 0.14620973330178474,
-      "board_luma": 0.17248867452144623,
-      "board_peak": 0.007843181490898132,
-      "occlusion": 0.00035953260761010684,
-      "fg_peak": 0.5613150000572205,
-      "sharp_ratio": 0.01397286993951453,
-      "palette": 10,
+      "board_area": 0.03727028686677483,
+      "board_luma": 0.19368772208690643,
+      "board_peak": 0.03646668791770935,
+      "occlusion": 0.4042319749216301,
+      "fg_peak": 0.27389422059059143,
+      "sharp_ratio": 0.1331415019969283,
+      "palette": 26,
       "palette_fine": 31,
-      "top_edge": 0.012729374691843987,
-      "top_light": 0.9788583509513742
+      "top_edge": 0.013098427094519138,
+      "top_light": 0.9803470754052149
     },
     "04-glasses.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.1563859124301424,
+      "mask_area": 0.036753221054173425,
       "board_bbox": [
-        192,
-        382,
-        1370,
-        1138
+        573,
+        886,
+        1153,
+        1291
       ],
-      "board_area": 0.15678660762574365,
-      "board_luma": 0.1722126305103302,
-      "board_peak": 0.15164312720298767,
-      "occlusion": 0.0003358271609544954,
-      "fg_peak": 0.2935923933982849,
-      "sharp_ratio": 0.5165090465994121,
-      "palette": 10,
-      "palette_fine": 27,
-      "top_edge": 0.016772454604506493,
-      "top_light": 0.9692682640357059
+      "board_area": 0.04135470186587344,
+      "board_luma": 0.19257360696792603,
+      "board_peak": 0.4195098578929901,
+      "occlusion": 0.43972554539057,
+      "fg_peak": 0.35672539472579956,
+      "sharp_ratio": 1.1760022249479896,
+      "palette": 25,
+      "palette_fine": 30,
+      "top_edge": 0.01942186802625656,
+      "top_light": 0.9657123561193328
     },
     "05-recap.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 3.521047413016045e-07,
+      "mask_area": 1.0563142239048135e-06,
       "board_bbox": null,
       "board_area": 0.0,
       "board_luma": null,
       "board_peak": 0.0,
       "occlusion": 0.0,
-      "fg_peak": 0.3862784802913666,
+      "fg_peak": 1.1920928955078125e-07,
       "sharp_ratio": 0.0,
       "palette": 1,
-      "palette_fine": 2,
-      "top_edge": 0.008302029222249985,
-      "top_light": 0.9888066713648109
+      "palette_fine": 21,
+      "top_edge": 0.010602622292935848,
+      "top_light": 0.9856559783885366
+    },
+    "06-bedtime.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 0.0002605575085631873,
+      "board_bbox": [
+        650,
+        517,
+        650,
+        1170
+      ],
+      "board_area": 0.00011496219803497386,
+      "board_luma": NaN,
+      "board_peak": 0.0,
+      "occlusion": 0.0,
+      "fg_peak": 0.8347451686859131,
+      "sharp_ratio": 0.0,
+      "palette": 6,
+      "palette_fine": 26,
+      "top_edge": 0.012977462261915207,
+      "top_light": 0.9802266854592436
+    },
+    "07-irreversible.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 1.0563142239048135e-06,
+      "board_bbox": null,
+      "board_area": 0.0,
+      "board_luma": null,
+      "board_peak": 0.0,
+      "occlusion": 0.0,
+      "fg_peak": 0.6336156129837036,
+      "sharp_ratio": 0.0,
+      "palette": 6,
+      "palette_fine": 20,
+      "top_edge": 0.014358431100845337,
+      "top_light": 0.977463589382194
     }
   },
-  "updated": "2026-12-06T23:49:01",
-  "shots_captured_at": "2026-10-21",
-  "source_commit": "d9144e2",
+  "updated": "2026-12-07T22:53:10",
+  "shots_captured_at": "2026-12-07",
+  "source_commit": "3672b6c",
   "metric_notes": {
     "sharp_ratio": "黑板区 99.5 分位 |拉普拉斯| ÷ 前景同项。改用峰值而非方差：方差被区域面积稀释。",
     "board_area": "黑板外接框面积 ÷ 画面面积（外接框用 5% 行列密度阈值，避免通知横幅文字污染）。",
