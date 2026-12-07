@@ -44,6 +44,16 @@ on:
         description: "Space-separated beats to photograph (intro stage1 stage3 reveal bedtime irreversible irreversibleNoSensor recap)"
         required: false
         default: "intro stage1 stage3 reveal bedtime irreversible recap"
+  # Retry bait.
+  #
+  # The `xcode-27` pool is arm64 and not always free: a job that cannot be
+  # assigned is cancelled about fifteen minutes after it is created, with no
+  # steps run. Two builds died that way and neither was a code problem. A
+  # schedule is the only trigger available to this workflow that does not
+  # require a commit or a token, so this asks again every twenty minutes
+  # during the day. It stops being useful once the submission is frozen.
+  schedule:
+    - cron: '7,27,47 * * * *'
 
 permissions:
   contents: write
