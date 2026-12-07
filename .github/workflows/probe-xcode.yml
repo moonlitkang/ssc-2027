@@ -30,6 +30,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
+
       - name: Toolchain
         run: |
           set +e
@@ -55,11 +57,18 @@ jobs:
             xcodebuild -showsdks 2>/dev/null | grep -i iphone
           } 2>&1 | tee probe.log
 
-      - name: Report as a public issue
+      # Transport matters more than content here. `gh issue create` was the
+      # first attempt and it failed inside a job whose log cannot be read
+      # without a token — the failure mode that hides the answer it was
+      # created to carry. A file in the repo needs no credential to read.
+      - name: Report into the repo
         if: always()
         run: |
+          mkdir -p docs
           {
-            echo "Probe of runner label \`xcode-27\` for \`${{ github.sha }}\`."
+            echo "# What the \`xcode-27\` runner actually ships"
+            echo
+            echo "Written by \`probe-xcode.yml\` from the runner itself, commit \`${{ github.sha }}\`."
             echo
             if [ -f probe.log ]; then
               echo '```'
@@ -68,9 +77,9 @@ jobs:
             else
               echo 'No probe.log — the job failed before the toolchain step.'
             fi
-          } > probe-report.md
-          gh issue create \
-            --title "probe xcode-27: $(grep -m1 '^Xcode' probe.log 2>/dev/null || echo unknown)" \
-            --body-file probe-report.md
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          } > docs/probe-xcode.md
+          git config user.name "probe-xcode"
+          git config user.email "probe-xcode@users.noreply.github.com"
+          git add docs/probe-xcode.md
+          git commit -m "docs: what the xcode-27 runner ships" || true
+          git push || true

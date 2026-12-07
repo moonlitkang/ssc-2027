@@ -4,10 +4,18 @@ name: build
 # drives this has neither `gh` nor a token; the SSH key that pushes can trigger
 # a run, so the push is the trigger. Actions minutes are free for public repos.
 #
-# Runner label is not cosmetic. macos-15 is arm64 and this account could never
-# acquire one ("not acquired by Runner of type hosted even after multiple
-# attempts"); macos-13 queued for ten minutes without being assigned. The one
-# label that actually works is macos-15-intel.
+# Runner label is not cosmetic.
+#
+# The challenge requires the app to be "built with and run on Xcode 27 or
+# later". Xcode 27 is Apple-Silicon-only: the Xcode table in
+# actions/runner-images tops out at 26.6 on both macOS 26 images, Intel and
+# arm64 alike. Xcode 27 exists only under the `xcode-27` label, which is arm64.
+#
+# This used to read macos-15-intel and it reported Xcode 16.4 — a build that
+# compiled, produced a working ipa, and could not be submitted. The earlier
+# note here said arm64 was unobtainable for this account; a probe on 2026-12-07
+# was assigned an `xcode-27` runner in fifteen seconds, so that was wrong.
+# See docs/probe-xcode.md for what the machine reports about itself.
 #
 # ORDER MATTERS AND IS NOT OBVIOUS.
 #
@@ -44,10 +52,35 @@ permissions:
 jobs:
   build:
     name: build
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      # Pick Xcode 27 explicitly rather than trusting the default.
+      #
+      # An image can carry several Xcodes and its default can move; the build
+      # that must be submitted is the one compiled by the version in the rules.
+      # If a 27 is installed but not default, selecting it is the fix. If none
+      # is installed, this fails here rather than producing an ipa that is
+      # quietly ineligible.
+      - name: Select Xcode 27
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then
+            echo "selecting $XC"
+            sudo xcode-select -s "$XC"
+          else
+            echo "no /Applications/Xcode_27*.app; installed:"
+            ls -d /Applications/Xcode*.app 2>/dev/null || true
+          fi
+          xcode-select -p
+          xcodebuild -version
+          MAJOR=$(xcodebuild -version | sed -n '1s/^Xcode \([0-9]*\).*/\1/p')
+          if [ "${MAJOR:-0}" -lt 27 ]; then
+            echo "::error::Xcode $MAJOR on this runner; the challenge requires 27 or later."
+            exit 1
+          fi
 
       - name: Toolchain
         run: |
