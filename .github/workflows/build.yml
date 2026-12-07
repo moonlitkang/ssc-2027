@@ -23,6 +23,13 @@ name: build
 on:
   push:
     branches: [main]
+    # The probe workflow answers a question about runners and does not touch
+    # the app. Letting it trigger a full 25-minute build would mean every
+    # probe costs a build slot and buries the result under a screenshot run.
+    paths-ignore:
+      - '.github/workflows/probe-xcode.yml'
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
     inputs:
       phases:

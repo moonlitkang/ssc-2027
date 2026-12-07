@@ -4,7 +4,12 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      xcode: latest
+      # Pinned, not `latest`. `latest` is currently 27.2 and satisfies the
+      # challenge's "built with and run on Xcode 27 or later", but it moves
+      # whenever Codemagic adds an image and a submission that compiled in
+      # February is not the same build in March. A version that is written down
+      # is a version that can be argued about later.
+      xcode: 27.2
       vars:
         APP_PACKAGE: ThirdRow.swiftpm
         SCHEME: ThirdRow
@@ -27,6 +32,16 @@ workflows:
           xcodebuild -version
           echo "=== swift ==="
           swift --version
+          # The rules are explicit: "built with and run on Xcode 27 or later".
+          # A machine that quietly dropped to 26 would still compile, still
+          # produce screenshots, and still fail the submission — so this is a
+          # build failure, not a warning.
+          MAJOR=$(xcodebuild -version | sed -n '1s/^Xcode \([0-9]*\).*/\1/p')
+          echo "xcode major: $MAJOR"
+          if [ "$MAJOR" -lt 27 ]; then
+            echo "Xcode $MAJOR is below the required 27. Stop."
+            exit 1
+          fi
 
       - name: Pick an iPad simulator
         script: |

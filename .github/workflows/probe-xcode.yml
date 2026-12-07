@@ -1,0 +1,76 @@
+name: probe-xcode
+
+# Answers one question and nothing else: can this account acquire an Apple
+# Silicon runner, and which Xcode is on it.
+#
+# The challenge requires "built with and run on Xcode 27 or later". Both of the
+# standard macOS 26 images top out at Xcode 26.6 — that is not a guess, it is
+# the Xcode table in actions/runner-images — so Xcode 27 exists on GitHub only
+# under the `xcode-27` label, which is arm64-only. Every earlier arm64 attempt
+# on this account queued without ever being assigned a runner, which is why the
+# working build sits on an Intel image that cannot run Xcode 27 at all.
+#
+# If this job reports a version, the build can move. If it stays queued, it
+# cannot, and the answer is Codemagic (which ships Xcode 27.2 as its default).
+#
+# Triggered only by changes to this file, so it never spends a build slot.
+on:
+  push:
+    paths:
+      - '.github/workflows/probe-xcode.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  probe:
+    name: probe
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Toolchain
+        run: |
+          set +e
+          {
+            echo "=== host ==="
+            sw_vers
+            uname -m
+            echo
+            echo "=== installed Xcodes ==="
+            ls -d /Applications/Xcode*.app 2>/dev/null
+            echo
+            echo "=== active ==="
+            xcode-select -p
+            xcodebuild -version
+            echo
+            echo "=== swift ==="
+            swift --version
+            echo
+            echo "=== simulator runtimes ==="
+            xcrun simctl list runtimes
+            echo
+            echo "=== iphoneos SDKs ==="
+            xcodebuild -showsdks 2>/dev/null | grep -i iphone
+          } 2>&1 | tee probe.log
+
+      - name: Report as a public issue
+        if: always()
+        run: |
+          {
+            echo "Probe of runner label \`xcode-27\` for \`${{ github.sha }}\`."
+            echo
+            if [ -f probe.log ]; then
+              echo '```'
+              cat probe.log
+              echo '```'
+            else
+              echo 'No probe.log — the job failed before the toolchain step.'
+            fi
+          } > probe-report.md
+          gh issue create \
+            --title "probe xcode-27: $(grep -m1 '^Xcode' probe.log 2>/dev/null || echo unknown)" \
+            --body-file probe-report.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
