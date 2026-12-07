@@ -12,7 +12,7 @@ ThirdRow 代码护栏。
     python tools/guard.py --update --reason "为什么必须突破基线"
 
 两类规则：
-  * 绝对规则（G01/G02/G04/G08/G09/G11/G13/G14）—— 没有白名单，--update 也豁免不了。
+  * 绝对规则（G01/G02/G04/G08/G09/G11/G13/G14/G26/G27）—— 没有白名单，--update 也豁免不了。
   * 基线规则（G03/G05/G06/G07/G12/G15）—— 只能通过 --update 扩大，且理由会写进
     docs/plan/guard_baseline.json 的 changelog，评审可见。
   * DEBT（G10/G16/G20~G24）—— 已知债务，报但不阻塞；--strict 下升级为 BLOCK。
@@ -31,6 +31,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PKG = pathlib.Path(os.environ.get("THIRDROW_PKG", ROOT / "ThirdRow.swiftpm"))
 BASELINE_PATH = pathlib.Path(
     os.environ.get("THIRDROW_BASELINE", ROOT / "docs" / "plan" / "guard_baseline.json"))
+# CI 文件所在的根。单独一个变量是为了让自测能指向临时目录：
+# 这两条规则检查的是 workflow 文本，不是 Swift 源码，靠拷 PKG 测不到。
+CI_ROOT = pathlib.Path(os.environ.get("THIRDROW_ROOT", ROOT))
 
 THEME = "Utilities/AppTheme.swift"
 L10N = "Core/Models/L10n.swift"
@@ -348,6 +351,38 @@ def judge(facts, base, strict=False):
     # G14 iOS 17/18 API
     for x in facts["ios17"]:
         add("G14", "BLOCK", f'{x["token"]} —— {x["why"]} 专有，平台下限是 iOS 16', f'{x["file"]}:{x["line"]}')
+
+    # G26/G27 构建工具链
+    #
+    # 规则要求「built with and run on Xcode 27 or later」。Xcode 27 只跑
+    # Apple Silicon：macos-26 / macos-26-intel 最高 26.6。这条检查存在的唯一
+    # 原因，是它太容易被「顺手修好」——有人看到 CI 挂了，把 runs-on 改回
+    # macos-15-intel，构建立刻变绿，而作品在规则上已经废了，且编译不报错。
+    workflow = CI_ROOT / ".github" / "workflows" / "build.yml"
+    if workflow.is_file():
+        text = workflow.read_text(encoding="utf-8", errors="replace")
+        runner = re.search(r"runs-on:\s*(\S+)", text)
+        label = (runner.group(1) if runner else "").strip("\"'")
+        if not re.match(r"xcode-27(-xlarge)?$", label):
+            add("G26", "BLOCK",
+                f'产线 runner 是 "{label or "未声明"}"，必须是 xcode-27（Xcode 27 只跑 Apple Silicon）',
+                ".github/workflows/build.yml")
+        if not re.search(r"MAJOR[\s\S]{0,400}?-lt\s+27|-ge\s+27", text):
+            add("G26", "BLOCK",
+                "产线没有断言 Xcode 主版本 ≥ 27；低于 27 的产物不能提交，必须构建失败",
+                ".github/workflows/build.yml")
+
+    codemagic = CI_ROOT / "codemagic.yaml"
+    if codemagic.is_file():
+        cm = codemagic.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"^\s*xcode:\s*(\S+)", cm, re.M)
+        ver = (m.group(1) if m else "").strip("\"'")
+        if ver == "latest":
+            add("G27", "BLOCK",
+                "codemagic xcode 写成 latest：会随镜像漂移，提交版本必须是写死的 27.x",
+                "codemagic.yaml")
+        elif ver and ver.split(".")[0].isdigit() and int(ver.split(".")[0]) < 27:
+            add("G27", "BLOCK", f'codemagic xcode {ver} < 27，不满足提交要求', "codemagic.yaml")
 
     # G15 大角度旋转
     rot_ok = {(r["file"], r["deg"]) for r in allow.get("rotation_exceptions", [])}

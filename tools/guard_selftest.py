@@ -85,6 +85,36 @@ def run_guard(pkg: pathlib.Path) -> dict:
     return data
 
 
+def run_guard_ci(root: pathlib.Path) -> dict:
+    """G26/G27 读的是 workflow 文本，不是 Swift 源码，所以要另起一个入口。"""
+    env = dict(os.environ)
+    env["THIRDROW_PKG"] = str(PKG)
+    env["THIRDROW_BASELINE"] = str(BASELINE)
+    env["THIRDROW_ROOT"] = str(root)
+    p = subprocess.run([sys.executable, str(GUARD), "--json"],
+                       capture_output=True, text=True, env=env, cwd=str(ROOT))
+    try:
+        data = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        data = {"block": [], "debt": [], "raw": p.stdout + p.stderr}
+    data["exit"] = p.returncode
+    return data
+
+
+# (规则号, 相对路径, 原文, 换成, 说明)
+CI_CASES = [
+    ("G26", ".github/workflows/build.yml",
+     "runs-on: xcode-27", "runs-on: macos-15-intel",
+     "把产线退回 Intel（构建立刻变绿，作品按规则作废）"),
+    ("G26", ".github/workflows/build.yml",
+     "-lt 27", "-lt 25",
+     "把版本断言放宽（低于 27 的产物也能过）"),
+    ("G27", "codemagic.yaml",
+     "xcode: 27.2", "xcode: latest",
+     "把 Codemagic 的版本改回 latest（会随镜像漂移）"),
+]
+
+
 def main() -> int:
     if not PKG.exists() or not BASELINE.exists():
         print("[selftest] 缺少 ThirdRow.swiftpm 或基线文件", file=sys.stderr)
@@ -126,7 +156,35 @@ def main() -> int:
         for rule, why, got in failed:
             print(f"  {rule} ({why}) —— 实际报出：{got}")
         return 1
-    print(f"\n[selftest] 全部 {len(CASES)} 条护栏有效。")
+
+    # CI 规则单独一轮：改的是 workflow 文本，拷 Swift 包测不到。
+    ci_failed = []
+    for rule, rel, original, replacement, why in CI_CASES:
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            src = ROOT / rel
+            if not src.is_file() or original not in src.read_text(encoding="utf-8"):
+                print(f"  SKIP {rule}  {rel} 里找不到 {original!r}，用例失效")
+                ci_failed.append((rule, why, ["用例失效"]))
+                continue
+            dst = root / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(src.read_text(encoding="utf-8").replace(original, replacement),
+                           encoding="utf-8")
+            res = run_guard_ci(root)
+            rules = {f["rule"] for f in res["block"]}
+            ok = rule in rules and res["exit"] == 1
+            print(f'  {"OK  " if ok else "FAIL"} {rule}  {why}')
+            if not ok:
+                ci_failed.append((rule, why, sorted(rules)))
+
+    if ci_failed:
+        print(f"\n[selftest] {len(ci_failed)} 条 CI 规则没有拦住违规：")
+        for rule, why, got in ci_failed:
+            print(f"  {rule} ({why}) —— 实际报出：{got}")
+        return 1
+
+    print(f"\n[selftest] 全部 {len(CASES) + len(CI_CASES)} 条护栏有效。")
     return 0
 
 

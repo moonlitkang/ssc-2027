@@ -67,6 +67,8 @@ ThirdRow — Swift Student Challenge 2027 参赛作品。第一人称"近视看�
 | G13 | `.delay(` > 1.0 | 3 分钟体验预算 |
 | G14 | iOS 17/18 专有 API（`Color.mix(`、`MeshGradient`、`phaseAnimator`、`scrollPosition`、双参 `onChange`） | 平台下限是 iOS 16 |
 | G15 | `rotationEffect` 绝对值 > 8° 且不在基线白名单 | 只允许粉笔抖动与指针/笔杆角度 |
+| G26 | 产线 `runs-on` 不是 `xcode-27`，或构建里没有「主版本 ≥ 27」的断言 | 有人把 runner 改回 Intel，构建立刻变绿，作品按规则作废，且编译不报错 |
+| G27 | `codemagic.yaml` 的 `xcode` 是 `latest` 或 < 27 | `latest` 会随镜像漂移；提交版本必须写死 |
 
 ## 4.5 构建工具链（硬规则）
 
@@ -84,21 +86,26 @@ ThirdRow — Swift Student Challenge 2027 参赛作品。第一人称"近视看�
 ## 5. 固定流程（每次改动都走一遍）
 
 ```bash
-python tools/guard.py                 # 必须 0 BLOCK，退出码 0
-python tools/guard_selftest.py        # 护栏自测，14 条必须全 OK
+python tools/guard.py                 # 必须 0 BLOCK，退出码 0（G01-G27）
+python tools/guard_selftest.py        # 护栏自测，17 条必须全 OK
 # 只有当你【有意】扩大基线时：
 python tools/guard.py --update --reason "为什么必须新增"
 git commit                           # 一个任务一次提交
-# 触发 Codemagic 构建 → 下载截图到 docs/screens/
+git push origin main                 # 触发产线（runs-on: xcode-27，无需 token）
+# 从 Release latest 取 shot-*.png → docs/screens/
 python tools/visual_check.py         # 数值验收，见 ART_CONTRACT §9
 python tools/visual_check.py --update --reason "为什么构图变了"   # 重拍后重建基线
 ```
 
+出包、排障、验收：`docs/plan/BUILD_XCODE27.md`（**随仓库走，以此为准**）。
+WorkBuddy 会话内另有同名 skill（`.workbuddy/skills/thirdrow-release/`），只是薄壳指针，
+因为 `.workbuddy` 不进版本库——clone 仓库的人看不到它，不该依赖它。
+
 `--update` 会把理由写进 `docs/plan/guard_baseline.json` 的 `changelog`。
 **没有理由的 `--update` 等于删除护栏**，评审时会看到。
 
-CI 里 `guard.py` 是**阻塞**的；`visual_check.py` 目前是 `--warn`（只报告），
-因为现有截图早于代码（见 §7.1）。**重拍并重建基线之后，把它改成阻塞**。
+CI 里 `guard.py` 是**阻塞**的。`visual_check.py` 已在 2026-12-07 按 Xcode 27 构建
+重拍并重建基线（7 张全绿），可以改成阻塞。
 
 ## 6. 视觉验收不许用形容词
 

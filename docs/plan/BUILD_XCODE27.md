@@ -108,3 +108,34 @@ MinimumOSVersion  16.0
 
 1. **排队**：arm64 macOS runner 不是随时有。实测同一标签，一次 15 秒分配到，另一次排了 7 分钟。构建本身约 14 分钟，整条链路按 20-30 分钟估。
 2. **模拟器变了**：截图来自 iOS 27，`visual_check` 的调色板/边缘阈值必须按新图重标定，否则会报一堆假的「调色板膨胀」。
+
+---
+
+## 验收三步（每次改动都跑）
+
+```bash
+python tools/guard.py             # 0 BLOCK；G01-G27
+python tools/guard_selftest.py    # 17/17，证明护栏本身有效
+python tools/visual_check.py      # 7 张截图全绿
+```
+
+拆 ipa 验工具链（**唯一的硬证据**，日志打印不算）：
+
+```bash
+unzip -p dist/ThirdRow-xcode27.ipa Payload/ThirdRow.app/Info.plist > /tmp/i.plist
+# DTXcode 应为 2720 或更高；DTXcodeBuild 27B52；DTSDKName iphoneos27.2
+```
+
+`DTXcode 1640` = Xcode 16.4 = 不合格。
+
+## 已知故障与处置
+
+| 现象 | 真因 | 处置 |
+|---|---|---|
+| job 显示 cancelled、**一个 step 都没跑** | arm64 池满，GitHub 排队约 15 分钟后取消 | 不是代码问题。等 `schedule` 触发（cron 每 20 分钟）或重新 push |
+| `Multiple commands produce GeneratedAssetSymbols.o` | 两次构建都合成 `AppPlaygroundDefaultAssetCatalog`，actool 拿到两份 | Archive 先跑，然后 `rm -rf build-device` 再跑模拟器 build。**不要**加 `resources: [.process("Assets.xcassets")]` |
+| 打包说找不到 `.app` | `find -maxdepth 5` 太浅，真实路径在第 8 层 | 用 `build-device/ThirdRow.xcarchive/Products/Applications/` |
+| 图标空白 / `CFBundleIconName` 缺失 | `Assets.xcassets` 缺根 `Contents.json`；appiconset 必须是单 1024 + `"platform": "ios"` | `python tools/make_icon.py` 重新生成 |
+| CoreMotion 编译错 | `startDeviceMotionUpdates(to:withHandler:)` 要 `(CMDeviceMotion?, Error?)` 两参 | 闭包写两个参数 |
+| `enum Step: CGFloat` 报错 | CGFloat 是 struct，不能作 raw type | 改 `Double` |
+| 护栏报 G26 | `runs-on` 不是 `xcode-27`，或断言被删 | **不要**改回 Intel：构建会变绿，作品按规则作废 |

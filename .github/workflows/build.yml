@@ -67,6 +67,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Design rules first, and blocking.
+      #
+      # These ran only in codemagic.yaml, which is the fallback route — so the
+      # pipeline that actually ships was the one with no checks at all. A rule
+      # enforced on the unused path is a rule that is not enforced.
+      - name: Guard rails
+        run: |
+          python3 tools/guard.py
+          python3 tools/guard_selftest.py
+
       # Pick Xcode 27 explicitly rather than trusting the default.
       #
       # An image can carry several Xcodes and its default can move; the build
@@ -242,6 +252,26 @@ jobs:
           name: thirdrow-shots
           path: shot-*.png
           if-no-files-found: warn
+
+      # The numbers, on the pipeline that ships.
+      #
+      # Blocking. The baseline was rebuilt from shots this workflow produced, so
+      # a mismatch now means the picture actually changed — not that the
+      # baseline is stale. Skipped when the screenshot step produced nothing,
+      # because "no shots" is already reported by the step above.
+      - name: Verify the shots
+        if: always()
+        run: |
+          ls shot-*.png >/dev/null 2>&1 || { echo "no shots; nothing to verify"; exit 0; }
+          mkdir -p docs/screens
+          cp shot-intro.png        docs/screens/01-intro.png
+          cp shot-stage1.png       docs/screens/02-row3.png
+          cp shot-stage3.png       docs/screens/03-row7.png
+          cp shot-reveal.png       docs/screens/04-glasses.png
+          cp shot-recap.png        docs/screens/05-recap.png
+          cp shot-bedtime.png      docs/screens/06-bedtime.png || true
+          cp shot-irreversible.png docs/screens/07-irreversible.png || true
+          python3 tools/visual_check.py
 
       # Also to the release, for the same reason the ipa goes there: an
       # artifact cannot be fetched without a token, and looking at the picture

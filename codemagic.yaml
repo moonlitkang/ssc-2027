@@ -92,10 +92,12 @@ workflows:
           cp shot-stage3.png docs/screens/03-row7.png || true
           cp shot-reveal.png docs/screens/04-glasses.png || true
           cp shot-recap.png docs/screens/05-recap.png || true
-          # Report only: the baseline is still the stale 2026-10-21 set, so this
-          # must not fail the build until the shots have been re-baselined.
+          # Blocking, not advisory. The baseline was rebuilt on 2026-12-07 from
+          # shots taken by the Xcode 27 build, so "the baseline is stale" is no
+          # longer a reason to let a visual regression through — and a check
+          # that cannot fail the build is a check nobody reads.
           PY=$(command -v python3 || command -v python)
-          "$PY" tools/visual_check.py --warn || true
+          "$PY" tools/visual_check.py
         # Screenshots run before the archive on purpose: if archiving fails, the
         # build still produces something worth looking at.
 
