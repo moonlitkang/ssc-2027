@@ -277,23 +277,35 @@ struct ClassroomScene: View {
             Circle()
                 .strokeBorder(AppTheme.ink.opacity(0.30), lineWidth: rim)
 
-            // Hour hand towards four, minute hand towards eight. Longer than
-            // they were: at 0.22 of the face they were shorter than the rim is
-            // wide and did not read as hands at all.
+            // Quarter ticks at 12, 3, 6 and 9.
+            //
+            // Without them the two hands are just two lines meeting at a point,
+            // and two lines meeting at a point is a caret no matter which way
+            // it is turned. The ticks are what make it a face — they cost four
+            // rectangles and do more than any amount of hand-tuning.
+            ForEach(0..<4, id: \.self) { quarter in
+                Rectangle()
+                    .fill(AppTheme.ink.opacity(0.34))
+                    .frame(width: hand, height: size * 0.055)
+                    .offset(y: -size * 0.42)
+                    .rotationEffect(.degrees(Double(quarter) * 90))
+            }
+
+            // Three o'clock, drawn orthogonally: a hand up and a hand right is
+            // unmistakable at any size, where 4:40 puts both hands in the lower
+            // half and the result is the caret again.
             Rectangle()
                 .fill(AppTheme.ink.opacity(0.50))
-                .frame(width: hand, height: size * 0.30)
-                .offset(y: -size * 0.15)
-                .rotationEffect(.degrees(120))
+                .frame(width: hand * 1.4, height: size * 0.36)
+                .offset(y: -size * 0.18)
             Rectangle()
                 .fill(AppTheme.ink.opacity(0.50))
-                .frame(width: hand, height: size * 0.40)
-                .offset(y: -size * 0.20)
-                .rotationEffect(.degrees(240))
+                .frame(width: size * 0.26, height: hand * 1.4)
+                .offset(x: size * 0.13)
 
             Circle()
                 .fill(AppTheme.ink.opacity(0.50))
-                .frame(width: hand * 1.6, height: hand * 1.6)
+                .frame(width: hand * 1.8, height: hand * 1.8)
         }
         .frame(width: size, height: size)
         .position(x: receded(w * 0.5, of: w), y: boardTop - size * 0.78)
@@ -534,23 +546,32 @@ struct ClassroomScene: View {
 
     private func deskRow(slot: Int, w: CGFloat, h: CGFloat) -> some View {
         let widths: [CGFloat] = [0.42, 0.58, 0.76]
-        // Where each row's head sits vertically.
+
+        // Height first, position second. Both are measurements now.
         //
-        // These were [0.700, 0.800, 0.888], which put the nearest heads most of
-        // the way down the frame with an empty band of wall between them and the
-        // board. Measured off a screenshot: the board's lower edge sat at 40% of
-        // the frame and the first head started at 69%, so twenty-nine per cent
-        // of the picture was nothing. In a real seat, a person one and a half
-        // metres away subtends about five degrees above the horizon — their head
-        // crosses the board's lower third, which is the whole complaint the
-        // piece is built on.
+        // Off a 2064×2752 screenshot: the board's lower edge lands at 40.7% of
+        // the frame in September and 43.0% in December, while the nearest
+        // head's top landed at 61.6% — twenty-one per cent of the picture was
+        // empty wall, and the occlusion check scored 0.0% against an 8%
+        // requirement.
         //
-        // The floor line is at 48%; these centres put the far head just below it
-        // and let the near ones climb across the board.
-        let centres: [CGFloat] = [0.545, 0.655, 0.765]
+        // Moving the rows up did not fix it, because position was never the
+        // problem: the silhouettes were about 0.06 of the frame tall. A person
+        // seated a metre and a half away with their head three quarters of a
+        // metre above the desk cannot be that small — size is what puts a head
+        // in front of the board. So each row is given a real height, and its
+        // position is derived from where its desk surface sits.
+        let deskY: [CGFloat] = [0.545, 0.565, 0.585]   // surface, per row
+        let personH: [CGFloat] = [0.13, 0.17, 0.21]   // head-to-shoulder block
+
         let bw = w * widths[slot]
         let deskH = h * 0.028
-        let studentW = bw * 0.23
+        // `StudentSilhouette` is 0.80 as tall as it is wide, so height is set
+        // by handing it the width that produces it.
+        let studentW = personH[slot] * h / 0.80
+        // The silhouette is lifted clear of the desk surface, so the block is
+        // taller than the two pieces added together.
+        let blockH = personH[slot] * h + deskH * 0.45
 
         return ZStack(alignment: .bottom) {
             HStack(spacing: bw * 0.24) {
@@ -574,7 +595,7 @@ struct ClassroomScene: View {
             .frame(width: bw, height: deskH)
         }
         .frame(width: bw)
-        .position(x: w * 0.5, y: h * centres[slot])
+        .position(x: w * 0.5, y: deskY[slot] * h - blockH / 2)
     }
 
     // MARK: - Your desk
