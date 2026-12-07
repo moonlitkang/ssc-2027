@@ -263,6 +263,13 @@ jobs:
         if: always()
         run: |
           ls shot-*.png >/dev/null 2>&1 || { echo "no shots; nothing to verify"; exit 0; }
+          # The runner's python3 is bare. guard.py is stdlib-only and ran fine;
+          # visual_check.py needs numpy and Pillow, which are not installed, so
+          # the first attempt at this step died on an import with no useful
+          # output. Installing them is part of the step, not a prerequisite,
+          # because a prerequisite nobody installs is a check nobody runs.
+          python3 -m pip install --quiet --user --break-system-packages numpy pillow \
+            || python3 -m pip install --quiet --user numpy pillow
           mkdir -p docs/screens
           cp shot-intro.png        docs/screens/01-intro.png
           cp shot-stage1.png       docs/screens/02-row3.png
@@ -271,7 +278,7 @@ jobs:
           cp shot-recap.png        docs/screens/05-recap.png
           cp shot-bedtime.png      docs/screens/06-bedtime.png || true
           cp shot-irreversible.png docs/screens/07-irreversible.png || true
-          python3 tools/visual_check.py
+          python3 tools/visual_check.py 2>&1 | tee visual.log
 
       # Also to the release, for the same reason the ipa goes there: an
       # artifact cannot be fetched without a token, and looking at the picture
@@ -296,11 +303,13 @@ jobs:
           {
             echo "Build failed for \`${{ github.sha }}\`."
             echo
-            for LOG in archive.log build.log; do
+            for LOG in archive.log build.log visual.log; do
               echo "### $LOG"
               if [ -f "$LOG" ]; then
                 echo '```'
-                grep -E "error:|fatal error|Multiple commands|The following build commands failed" "$LOG" | head -25 || true
+                # Visual failures do not start with "error:", so the pattern
+                # covers both kinds of log rather than only the compiler's.
+                grep -E "error:|fatal error|Multiple commands|The following build commands failed|^  V[0-9]{2}|FAIL|Traceback|ModuleNotFoundError" "$LOG" | head -25 || true
                 echo '```'
                 echo '<details><summary>tail</summary>'
                 echo
