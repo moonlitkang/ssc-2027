@@ -277,6 +277,15 @@ jobs:
       - name: Verify the shots
         if: always()
         run: |
+          # pipefail, or this step cannot fail.
+          #
+          # The last line is `python3 tools/visual_check.py | tee visual.log`,
+          # and without pipefail a shell reports the status of `tee` - which is
+          # always 0. Every visual failure since this step was called blocking
+          # has therefore been logged and ignored, including a V12 that was
+          # measuring the window frame instead of the sign. The check was
+          # blocking in intent and decorative in fact.
+          set -o pipefail
           ls shot-*.png >/dev/null 2>&1 || { echo "no shots; nothing to verify"; exit 0; }
           # The runner's python3 is bare. guard.py is stdlib-only and ran fine;
           # visual_check.py needs numpy and Pillow, which are not installed, so
