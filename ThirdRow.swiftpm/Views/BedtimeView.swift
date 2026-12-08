@@ -496,7 +496,11 @@ private struct BedroomScene: View {
         let phoneH = w * 0.61
         let pad = w * 0.043
         let corner = w * 0.042
-        let lineH = max(2, w * 0.011)
+        // Thinner than they look like they should be: a text line is about a
+        // third of its leading, and at 0.011 w these bars read as a list of
+        // controls rather than as a page. 0.0075 w with the same gap reads as
+        // type, which is what the chapter needs it to be.
+        let lineH = max(2, w * 0.0075)
         let gap = w * 0.020
         let inner = phoneW - pad * 2
         let lines: [CGFloat] = [0.52, 0.92, 0.88, 0.95, 0.60, 0.90, 0.86, 0.93, 0.79, 0.33]
