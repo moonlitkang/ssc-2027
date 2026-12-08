@@ -83,12 +83,15 @@ REGIONS = {
         "phone": (0.38, 0.62, 0.52, 0.62),
         "wall": (0.50, 0.66, 0.18, 0.42),
     },
-    # 牌子在画面 y 0.339–0.358 之间，只有 52 px 高：这是量区最窄的一处，也是它
-    # 必须窄的理由 —— 稍微放宽一点就会把纸面的边带进来，糊的那一帧因此"有对比度"，
-    # 实测宽一点的框只能分出 1.6 倍，收紧到这一段能分出 3.4 倍。
-    "07-irreversible.png": {"sign": (0.20, 0.52, 0.339, 0.358)},
-    "08-irreversible-sharp.png": {"sign": (0.20, 0.52, 0.339, 0.358)},
 }
+
+# 07/08 的牌子不写死坐标，按亮度自己找。
+#
+# 写死过一次，结果是每改一次构图就要重标一次，而标错的那一版把量区放在了窗框上 ——
+# 两帧数值完全相同，规则永远通过。牌子的定义就是一个又大又亮的矩形，这件事可以量：
+# 在卡片内部找 luma > 0.92 的像素，取外接框，再往里收 18% 避开纸边。找不到就报错，
+# 而不是默默量到别的东西上。
+AUTO_PANEL = {"07-irreversible.png", "08-irreversible-sharp.png"}
 
 
 # ---------------------------------------------------------------- 度量
@@ -133,6 +136,25 @@ def region_stats(l, box):
     if r.size <= 16:
         return {"peak": 0.0, "contrast": 0.0, "mean": 0.0}
     return {"peak": edge_peak(r), "contrast": float(r.std()), "mean": float(r.mean())}
+
+
+def auto_panel_box(l, thr=0.92):
+    """在卡片内部按亮度找出那块牌子，返回分数坐标的量区（收进纸面 18%）。"""
+    H, W = l.shape
+    y0, y1 = int(0.15 * H), int(0.60 * H)
+    x0, x1 = int(0.06 * W), int(0.94 * W)
+    sub = l[y0:y1, x0:x1]
+    m = sub > thr
+    if m.mean() < 1e-4:
+        return None
+    ys, xs = np.where(m)
+    bx0, bx1 = xs.min(), xs.max()
+    by0, by1 = ys.min(), ys.max()
+    if bx1 - bx0 < 20 or by1 - by0 < 6:
+        return None
+    dx, dy = (bx1 - bx0) * 0.18, (by1 - by0) * 0.18
+    return ((x0 + bx0 + dx) / W, (x0 + bx1 - dx) / W,
+            (y0 + by0 + dy) / H, (y0 + by1 - dy) / H)
 
 
 def board_mask(a):
@@ -184,6 +206,10 @@ def measure(path):
 
     out["regions"] = {name: region_stats(L, box)
                       for name, box in REGIONS.get(pathlib.Path(path).name, {}).items()}
+    if pathlib.Path(path).name in AUTO_PANEL:
+        box = auto_panel_box(L)
+        out["regions"]["sign"] = region_stats(L, box) if box else {"peak": 0.0, "contrast": 0.0, "mean": 0.0}
+        out["sign_found"] = 1.0 if box else 0.0
 
     top = L[:int(H * 0.06), :]
     out["top_edge"] = float(np.abs(-4.0 * top + np.roll(top, 1, 0) + np.roll(top, -1, 0)
@@ -312,7 +338,10 @@ def judge(metrics, base, captured_at):
     r8 = g("08-irreversible-sharp.png", "regions")
     if r7 and r8:
         s7, s8 = r7.get("sign", {}), r8.get("sign", {})
-        if s8.get("mean", 0.0) < th.get("region_sign_mean_min", 0.60):
+        if not g("08-irreversible-sharp.png", "sign_found") or not g("07-irreversible.png", "sign_found"):
+            add("V12", "07/08", "有一帧找不到那块牌子（画面里没有 luma > 0.92 的大矩形）"
+                                "—— 灯箱被删了、被挡住了，或者亮度掉下来了")
+        elif s8.get("mean", 0.0) < th.get("region_sign_mean_min", 0.60):
             add("V12", "07/08",
                 f'牌子量区平均亮度 {s8.get("mean", 0):.2f} 不像是那块白纸'
                 f'（< {th.get("region_sign_mean_min", 0.60)}）—— 量区漂移了，先把坐标改回来')

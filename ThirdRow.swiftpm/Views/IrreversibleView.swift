@@ -522,13 +522,10 @@ private struct TrainWindowScene: View {
                 .frame(width: gw, height: max(1, gh * 0.004))
                 .offset(y: horizon + gh * 0.30)
 
-            // The pool of light under the lamp. One ellipse, and it is the
-            // reason the platform is lit at all: a lamp head with nothing under
-            // it is a dot, not a light.
-            Ellipse()
-                .fill(Tone.sheen.opacity(0.55))
-                .frame(width: gw * 0.40, height: gh * 0.10)
-                .offset(x: gw * 0.64, y: horizon + gh * 0.02)
+            // No pool of light under the lamp. One was drawn here and it read
+            // as a stain: an ellipse has an edge, an edge in a flat picture is a
+            // shape, and a shape on a floor is a stain rather than light. A
+            // gradient would fix it and the piece has four of those and no more.
 
             // One lamp on a post. Off it the platform has no light source, and
             // an unlit object is a colour, not a place.
@@ -559,26 +556,39 @@ private struct TrainWindowScene: View {
     /// platform, so the board stands on the ground at every screen size without
     /// anyone having to know how tall the sentence wrapped.
     private func hoarding(gw: CGFloat, gh: CGFloat, horizon: CGFloat) -> some View {
-        let inset = max(8, gw * 0.018)
-        let panel = gw * 0.46
-        // The board stands on the far side of the tracks, so its foot sits on
-        // the horizon and its face rises into the sky. That is what a hoarding
-        // across a platform looks like, and it saves the whole problem of
-        // drawing legs: it is mounted on a wall that is already there.
-        let foot = horizon + gh * 0.02
+        let inset = max(8, gw * 0.016)
+        let panel = gw * 0.40
+        // The board stands *on* the platform, a little way back from its edge,
+        // and its foot is bottom-aligned rather than positioned: the container
+        // ends on the ground and the assembly hangs off its bottom, so the board
+        // lands on the platform at every screen size without anyone knowing how
+        // tall the sentence wrapped.
+        //
+        // Standing it on the horizon was tried and taken out. On the horizon the
+        // panel crosses the skyline and reads as a banner over the window; on the
+        // platform, against a dark field, it reads as a sign.
+        let ground = horizon + gh * 0.14
 
-        return Text(l10n.t("Some blur, once it starts, never comes back."))
-            .font(TypeScale.font(.callout))
-            .foregroundColor(AppTheme.ink)
-            .multilineTextAlignment(.center)
-            .lineSpacing(2)
-            .padding(.horizontal, max(10, gw * 0.020))
-            .padding(.vertical, max(6, gh * 0.022))
-            .frame(width: panel)
-            .background(AppTheme.paper)
-            .padding(inset)
-            .background(Tone.board)
-            .frame(width: panel + inset * 2, height: foot, alignment: .bottom)
-            .offset(x: gw * 0.08, y: 0)
+        return VStack(spacing: 0) {
+            Text(l10n.t("Some blur, once it starts, never comes back."))
+                .font(TypeScale.font(.callout))
+                .foregroundColor(AppTheme.ink)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .padding(.horizontal, max(10, gw * 0.020))
+                .padding(.vertical, max(6, gh * 0.022))
+                .frame(width: panel)
+                .background(AppTheme.paper)
+                .padding(inset)
+                .background(Tone.board)
+
+            // Its shadow, so it stands. Without it the board ends on a clean
+            // horizontal line with platform underneath and floats.
+            Rectangle()
+                .fill(Tone.gasket.opacity(0.5))
+                .frame(width: panel + inset * 3, height: max(2, gh * 0.007))
+        }
+        .frame(width: panel + inset * 2, height: ground, alignment: .bottom)
+        .offset(x: gw * 0.10, y: 0)
     }
 }
