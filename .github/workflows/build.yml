@@ -41,9 +41,9 @@ on:
   workflow_dispatch:
     inputs:
       phases:
-        description: "Space-separated beats to photograph (intro stage1 stage3 reveal bedtime irreversible irreversibleNoSensor recap)"
+        description: "Space-separated beats to photograph (intro stage1 stage3 reveal bedtime irreversibleBlur irreversibleAim recap)"
         required: false
-        default: "intro stage1 stage3 reveal bedtime irreversible recap"
+        default: "intro stage1 stage3 reveal bedtime irreversibleBlur irreversibleAim recap"
   # Retry bait.
   #
   # The `xcode-27` pool is arm64 and not always free: a job that cannot be
@@ -222,10 +222,25 @@ jobs:
             sleep 2
           done
           xcrun simctl install booted "$APP"
-          for PHASE in ${PHASES:-intro stage1 stage3 reveal bedtime irreversible recap}; do
+          # A fixed status bar, the way every App Store screenshot set is taken.
+          # The runner's own clock and battery are noise: they change between
+          # runs, they sit inside the top band that `visual_check.py` measures
+          # (V05), and "2:39 PM Mon Dec 7" in the corner of a submission frame
+          # is a tell that the picture was taken on someone's laptop.
+          xcrun simctl status_bar booted override \
+            --time "9:41" --batteryState charged --batteryLevel 100 \
+            --wifiBars 3 --cellularBars 4 || true
+          for PHASE in ${PHASES:-intro stage1 stage3 reveal bedtime irreversibleBlur irreversibleAim recap}; do
             EXTRA=""
             [ "$PHASE" = "recap" ] && EXTRA="-ink -squintTotal 187"
-            [ "$PHASE" = "irreversible" ] && EXTRA="-tilt 12 -18"
+            # The third chapter used to be shot as one frame, and on this runner
+            # that frame was always the fallback: no motion sensor, six seconds,
+            # an apology, and a sentence that had been sharpened anyway. Two
+            # beats now, both of them forcing the sensor that the Simulator does
+            # not have — one held away from the band, one held inside it — so the
+            # chapter is photographed in both of the states it is actually about.
+            # `-tilt` was the old, dead argument here; the beat names carry it.
+            #
             # --terminate-running-process rather than a separate terminate: a
             # terminate that races a slow launch finds nothing to kill, the old
             # instance survives, and the file named for one beat ends up
@@ -277,7 +292,8 @@ jobs:
           cp shot-reveal.png       docs/screens/04-glasses.png
           cp shot-recap.png        docs/screens/05-recap.png
           cp shot-bedtime.png      docs/screens/06-bedtime.png || true
-          cp shot-irreversible.png docs/screens/07-irreversible.png || true
+          cp shot-irreversibleBlur.png docs/screens/07-irreversible.png || true
+          cp shot-irreversibleAim.png  docs/screens/08-irreversible-sharp.png || true
           python3 tools/visual_check.py 2>&1 | tee visual.log
 
       # Also to the release, for the same reason the ipa goes there: an

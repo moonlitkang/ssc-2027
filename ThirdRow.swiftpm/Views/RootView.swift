@@ -42,6 +42,10 @@ struct RootView: View {
     /// Add `-squintFor <seconds>` to open the act already squinting for that
     /// long, which is the only way to photograph the state the mechanic lives
     /// in — and the only way to see what the relief looks like once it is gone.
+    ///
+    /// The two ending beats have their own note further down: `-startAt
+    /// bedtime` and `-startAt irreversible` also have to carry the eye the term
+    /// left behind, because jumping past the classroom never calls `reset`.
     init() {
         var initial: Phase = .intro
         let args = ProcessInfo.processInfo.arguments
@@ -49,6 +53,7 @@ struct RootView: View {
         var squintFromStart: Double?
         var tilt: (roll: Double, pitch: Double)?
         var noSensor = false
+        var carries = false
         if let i = args.firstIndex(of: "-startAt"), i + 1 < args.count {
             switch args[i + 1] {
             case "stage1": initial = .stage(0)
@@ -68,17 +73,27 @@ struct RootView: View {
             case "copy": initial = .copy(.classmate)
             case "interlude": initial = .interlude(.classmate)
             case "reveal": initial = .reveal
-            case "bedtime": initial = .bedtime
-            case "irreversible": initial = .irreversible
+            case "bedtime": initial = .bedtime; carries = true
+            case "irreversible": initial = .irreversible; carries = true
             // The aimed frame, which a screenshot run cannot reach by hand.
             // Stands in for the phone being held at the angle that resolves
             // the sentence, so the one clear frame in the chapter can be
-            // looked at. Without it CI would only ever photograph the blur.
-            case "irreversibleAim": initial = .irreversible; tilt = (-9.0, 14.0)
+            // looked at. It also has to claim a sensor: the Simulator has none,
+            // and without that this beat would photograph the fallback path
+            // instead — a grey blur and an apology, which is what every earlier
+            // screenshot of this chapter actually was.
+            case "irreversibleAim":
+                initial = .irreversible; carries = true; tilt = (-9.0, 14.0)
+            // The same chapter, held at an angle that is nowhere near the band.
+            // This is the frame that shows what the chapter is: everything
+            // outside the glass is unreadable and the seat in front is not.
+            case "irreversibleBlur":
+                initial = .irreversible; carries = true; tilt = (22.0, -18.0)
             // The chapter as a reviewer without a motion sensor sees it, which
             // is also the only way to photograph the fallback path.
-            case "irreversibleNoSensor": initial = .irreversible; noSensor = true
-            case "recap": initial = .recap
+            case "irreversibleNoSensor":
+                initial = .irreversible; carries = true; noSensor = true
+            case "recap": initial = .recap; carries = true
             default: break
             }
         }
@@ -106,9 +121,18 @@ struct RootView: View {
         startsSquinting = squintFromStart
         captureTilt = tilt
         captureNoSensor = noSensor
+        carriesPrescription = carries
         showsLanguageSwitch = args.contains("-langSwitch")
         _phase = State(initialValue: initial)
     }
+
+    /// Set by every beat that jumps past the classroom. Those beats never run
+    /// `StageView`, and `StageView` is what calls `eye.reset(act:)` — so without
+    /// this the second and third chapters were photographed through the model's
+    /// default −1.00 D instead of the −2.75 D the term left behind, and the
+    /// screenshots showed a wall that was barely blurred by an eye that had
+    /// never been to that school.
+    private var carriesPrescription: Bool
 
     /// Set by `irreversibleAim`. Stands in for a rotation the screenshot run
     /// cannot perform, so the aimed frame can be photographed.
@@ -216,6 +240,7 @@ struct RootView: View {
                 BedtimeView(eye: eye) {
                     phase = .irreversible
                 }
+                .onAppear { carryTheTerm() }
 
             case .irreversible:
                 IrreversibleView(eye: eye, sensor: sensor) {
@@ -223,11 +248,13 @@ struct RootView: View {
                 }
                 .onAppear {
                     if let captureTilt {
+                        sensor.forceAvailable()
                         sensor.override(roll: captureTilt.roll, pitch: captureTilt.pitch)
                     }
                     if captureNoSensor {
                         sensor.forceUnavailable()
                     }
+                    carryTheTerm()
                 }
 
             case .recap:
@@ -281,6 +308,19 @@ struct RootView: View {
                 .padding(.trailing, 14)
             }
         }
+    }
+
+    /// Puts the eye back to the prescription the term ended on.
+    ///
+    /// Capture only. A real playthrough arrives at the second chapter with the
+    /// eye already set, because `StageView` reset it when the act opened; a
+    /// screenshot run that jumps straight to `-startAt bedtime` never did, and
+    /// would otherwise photograph the ending through the model's default
+    /// −1.00 D. `Act.last` is the honest value: the glasses were prescribed at
+    /// the end of the term, so the night after them is seen through that number.
+    private func carryTheTerm() {
+        guard carriesPrescription else { return }
+        eye.reset(act: Act.last)
     }
 }
 

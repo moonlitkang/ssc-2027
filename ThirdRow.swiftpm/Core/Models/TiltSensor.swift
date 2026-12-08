@@ -32,8 +32,25 @@ final class TiltSensor: ObservableObject {
     /// it for every run — so without this there is no way to prove the two
     /// paths differ, or to photograph the real-device path at all.
     func forceUnavailable() {
+        forced = true
         available = false
         stop()
+    }
+
+    /// Capture only: the other half of the same problem.
+    ///
+    /// The Simulator reports no motion, so every CI run of the third chapter
+    /// takes the fallback — which means the one frame the chapter is about (the
+    /// sentence, at an angle, resolved) could never be photographed, and the
+    /// only picture of that chapter was a grey blur with an apology under it.
+    /// With this, a capture beat can put the chapter on the real path with a
+    /// fixed attitude and photograph it there.
+    ///
+    /// `start()` is skipped while forced, so nothing tries to open a device
+    /// motion session that does not exist.
+    func forceAvailable() {
+        forced = true
+        available = true
     }
 
     /// Degrees. Roll is the long edge tilting, pitch is the top edge lifting.
@@ -45,6 +62,10 @@ final class TiltSensor: ObservableObject {
     @Published private(set) var override: (roll: Double, pitch: Double)?
 
     private let manager = CMMotionManager()
+
+    /// Set by either `force…` above: a capture run has decided the answer to
+    /// "does this device have a sensor", so the manager must not be asked.
+    private var forced = false
 
     /// Thirty hertz is plenty: the eye resolves a slow drift, and the aim has to
     /// be slow to be hard.
@@ -61,7 +82,7 @@ final class TiltSensor: ObservableObject {
     }
 
     func start() {
-        guard available, !manager.isDeviceMotionActive else { return }
+        guard available, !forced, !manager.isDeviceMotionActive else { return }
         manager.deviceMotionUpdateInterval = interval
         // Two parameters, not one. `startDeviceMotionUpdates(to:withHandler:)`
         // hands back `(CMDeviceMotion?, Error?)`; a single-argument closure

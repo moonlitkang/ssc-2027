@@ -48,6 +48,26 @@ enum Optics {
     /// row five is at rest, which quietly destroyed the third act.
     static let squintingPupilMM = 2.4
 
+    /// The aperture the third chapter aims for: a pinhole, not a squint.
+    ///
+    /// The distinction is not a difficulty setting, it is what separates the two
+    /// chapters. A squint is a face doing something it can hold for a while; a
+    /// pinhole is what a person does to read a sign across a platform — one eye,
+    /// two fingers, a gap of about a millimetre. It resolves far more and it
+    /// costs far more, and at a distance the third chapter is the only place in
+    /// the piece where that trade is available.
+    ///
+    /// The number is bounded from both sides by the picture. Two and
+    /// three-quarter dioptres at six metres is 7.1 pt of blur on a 766 pt
+    /// canvas; at the squinting 2.4 mm that leaves 3.4 pt, which is enough to
+    /// make the fifteen-point sentence on the hoarding unreadable — and a
+    /// chapter that ends with a line nobody can read has failed at the only
+    /// thing it exists to do. At 0.9 mm it leaves 1.3 pt, which is soft and
+    /// legible, the way a pinhole is. Below about 0.6 mm the picture stops being
+    /// a dim photograph and becomes a diffraction artefact, so the floor is real
+    /// optics, not taste.
+    static let pinholePupilMM = 0.9
+
     /// Points per radian at a given drawing width.
     static func pointsPerRadian(width: CGFloat) -> Double {
         Double(width) / (2 * halfFieldRadians)

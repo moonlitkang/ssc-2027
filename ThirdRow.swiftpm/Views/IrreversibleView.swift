@@ -45,11 +45,21 @@ struct IrreversibleView: View {
     /// pupil, so being able to hold the phone steady and level is modelled as
     /// the eye managing a narrower aperture, and the blur follows from the same
     /// two lines of optics as everywhere else.
+    ///
+    /// The aperture here is a *pinhole* (0.9 mm), not the first chapter's squint
+    /// (2.4 mm), and that difference is not a difficulty setting — it is what
+    /// the chapter is about. Two and three-quarter dioptres of defocus at six
+    /// metres is 7.1 pt of blur; narrowing to 2.4 mm leaves 3.4 pt, which is
+    /// enough to make a fifteen-point line unreadable, so a chapter whose whole
+    /// payoff is one readable sentence would have ended with a sentence nobody
+    /// could read. A millimetre-wide hole is what a person actually does to
+    /// read a sign across a platform: two fingers, a gap, one eye. It costs
+    /// light and it costs effort, and that is the honest trade.
     private var defocus: Defocus {
         Defocus(
             sphericalError: eye.sphericalError + eye.extraDioptres,
             pupilMM: Optics.dilatedPupilMM
-                - (Optics.dilatedPupilMM - Optics.squintingPupilMM) * alignment
+                - (Optics.dilatedPupilMM - Optics.pinholePupilMM) * alignment
         )
     }
 
@@ -111,43 +121,9 @@ struct IrreversibleView: View {
                 .padding(.top, 24)
                 .padding(.bottom, 18)
 
-            GeometryReader { geo in
-                let w = geo.size.width
-                let h = geo.size.height
-
-                ZStack {
-                    AppTheme.mix(AppTheme.paper, .black, 0.08)
-
-                    // The view out of a train window: a platform, a sign, a
-                    // building. Everything here is far away, so everything here
-                    // is out of focus, and nothing in the scene can be used as
-                    // a reference for "sharp".
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppTheme.mix(AppTheme.wallShade, .black, 0.2))
-                        .frame(width: w * 0.62, height: h * 0.3)
-                        .position(x: w * 0.4, y: h * 0.3)
-                        .blur(radius: defocus.radius(at: 6.0, width: w))
-
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppTheme.mix(AppTheme.wall, .black, 0.35))
-                        .frame(width: w * 0.3, height: h * 0.44)
-                        .position(x: w * 0.78, y: h * 0.36)
-                        .blur(radius: defocus.radius(at: 9.0, width: w))
-
-                    // The sentence. It is the only thing on screen that can
-                    // ever resolve, and it only does so inside the band.
-                    Text(l10n.t("Some blur, once it starts, never comes back."))
-                        .font(TypeScale.font(.title, .medium))
-                        .foregroundColor(AppTheme.ink)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 26)
-                        .position(x: w * 0.5, y: h * 0.62)
-                        .blur(radius: defocus.radius(at: 6.0, width: w))
-                }
-                .frame(width: w, height: h)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            TrainWindowScene(defocus: defocus)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack {
                 Text(l10n.t("Right eye"))
@@ -257,5 +233,212 @@ struct IrreversibleView: View {
         withAnimation(.easeInOut(duration: 0.6)) {
             line = message ?? l10n.t("You had to hold still to read that. It took a while.")
         }
+    }
+}
+
+/// The carriage, the window, and the platform the sentence is standing on.
+///
+/// This used to be two grey rectangles and a line of text floating over them,
+/// and it had the same failure as the bedroom: the sentence was the only object
+/// in the frame, so there was nothing for it to come into focus *against*. A
+/// sentence that sharpens over a void is a text animation, not an eye.
+///
+/// So the chapter is built as a train window, and every part of it is here to
+/// carry one of the two halves of the mechanic:
+///
+///   * **The near half stays sharp.** The gasket, the latch, the seat. At forty
+///     to sixty centimetres they are inside this eye's far point, so they do not
+///     blur at any alignment. They are the control: the player can always see
+///     that the blur is not the screen.
+///   * **The far half resolves only when aimed.** The platform, the pillar, the
+///     hoarding, the sentence printed on it — one distance, one blur, and the
+///     blur is the whole of the interaction.
+///
+/// The sentence is on the hoarding and not floating in the middle of the view
+/// because that is the only version where aiming makes sense: you are reading a
+/// sign across a platform, which is a thing people with myopia actually do.
+///
+/// One blur for everything outside, even though the sky is twelve metres away
+/// and the hoarding is six. That is not laziness: at this prescription the
+/// defocus is `S − 1/d`, and between six and twelve metres the difference is
+/// sixteen hundredths of a dioptre — a sixth of a point of radius. Two blur
+/// passes would cost a second offscreen buffer to change nothing.
+private struct TrainWindowScene: View {
+    let defocus: Defocus
+
+    @ObservedObject private var l10n = L10n.shared
+
+    /// Everything beyond the glass is one distance. See the note above.
+    private enum Distance {
+        static let outside: Double = 6.0
+    }
+
+    /// Relationships, not swatches — the same rule as the bedroom.
+    private enum Tone {
+        /// The carriage: warm panelling, dim, because it is dusk and the only
+        /// light in here came through that glass.
+        static let interior = AppTheme.mix(AppTheme.wood, AppTheme.ink, 0.30)
+
+        /// The rubber gasket. The darkest thing in the frame, and the reason
+        /// the window reads as a window: a bright rectangle on a wall is a
+        /// poster, and the same rectangle inside a black border is a window.
+        static let gasket = AppTheme.mix(AppTheme.ink, AppTheme.wood, 0.22)
+
+        /// The seat in the foreground. Cool, because carriage fabric is the one
+        /// upholstered surface in the piece.
+        static let seat = AppTheme.mix(AppTheme.board, AppTheme.wood, 0.35)
+
+        /// Overcast sky over the tracks.
+        static let sky = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.32)
+
+        /// The wall on the far side of the platform.
+        static let farWall = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.48)
+
+        /// The platform, in the shade of its own canopy.
+        static let platform = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.58)
+
+        /// The painted safety line. The only straight horizontal in the view
+        /// outside, and the edge the eye uses to judge the far blur.
+        static let edgeLine = AppTheme.mix(AppTheme.chalk, AppTheme.wall, 0.30)
+
+        /// The pillar. Steel, and the one vertical in the outside view.
+        static let pillar = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.72)
+
+        /// The window latch, in front of the glass.
+        static let latch = AppTheme.mix(AppTheme.wall, .black, 0.55)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+
+            // The frame is laid out first and the glass is inset into it, so
+            // there is exactly one place that decides how thick the gasket is.
+            let frameX = w * 0.05
+            let frameY = h * 0.10
+            let frameW = w * 0.90
+            let frameH = h * 0.52
+            let lip: CGFloat = 13
+            let glassW = frameW - lip * 2
+            let glassH = frameH - lip * 2
+
+            ZStack(alignment: .topLeading) {
+                Rectangle()
+                    .fill(Tone.interior)
+                    .frame(width: w, height: h)
+
+                RoundedRectangle(cornerRadius: 26)
+                    .fill(Tone.gasket)
+                    .frame(width: frameW, height: frameH)
+                    .offset(x: frameX, y: frameY)
+
+                // Everything outside, blurred once, clipped after the blur so
+                // the defocused edge does not bleed over the gasket. Order
+                // matters: clipping first would cut the blur's own penumbra.
+                outside(gw: glassW, gh: glassH)
+                    .frame(width: glassW, height: glassH, alignment: .topLeading)
+                    .blur(radius: defocus.radius(at: Distance.outside, width: w))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .offset(x: frameX + lip, y: frameY + lip)
+
+                // The glass itself: a diagonal sheen, on the near face, so it
+                // is sharp at every alignment. Two reflections are enough to
+                // say "there is a pane here"; one is a gradient, two is glass.
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                AppTheme.chalk.opacity(0.0),
+                                AppTheme.chalk.opacity(0.09),
+                                AppTheme.chalk.opacity(0.0)
+                            ],
+                            startPoint: UnitPoint(x: 0.10, y: 0.0),
+                            endPoint: UnitPoint(x: 0.72, y: 1.0)
+                        )
+                    )
+                    .frame(width: glassW, height: glassH)
+                    .offset(x: frameX + lip, y: frameY + lip)
+
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Tone.latch)
+                    .frame(width: w * 0.10, height: 5)
+                    .offset(x: frameX + (frameW - w * 0.10) / 2, y: frameY + frameH - 10)
+
+                // The seat, in front, at arm's length. Sharp, like the phone in
+                // the last chapter, and for the same reason.
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Tone.seat)
+                    .frame(width: w * 1.06, height: h * 0.32)
+                    .offset(x: -w * 0.03, y: h * 0.80)
+            }
+            .frame(width: w, height: h, alignment: .topLeading)
+            .clipped()
+        }
+    }
+
+    /// The view through the glass, in the order things stand in: sky, the wall
+    /// across the tracks, the platform, the hoarding on it.
+    private func outside(gw: CGFloat, gh: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle()
+                .fill(Tone.sky)
+                .frame(width: gw, height: gh)
+
+            Rectangle()
+                .fill(Tone.farWall)
+                .frame(width: gw * 0.66, height: gh * 0.52)
+                .offset(x: gw * 0.34, y: gh * 0.02)
+
+            // The platform, and the painted line where it ends. Without the
+            // line the platform is a grey band with nothing to measure.
+            Rectangle()
+                .fill(Tone.platform)
+                .frame(width: gw, height: gh * 0.42)
+                .offset(y: gh * 0.58)
+
+            Rectangle()
+                .fill(Tone.edgeLine)
+                .frame(width: gw, height: 3)
+                .offset(y: gh * 0.58 - 3)
+
+            Rectangle()
+                .fill(Tone.pillar)
+                .frame(width: gw * 0.05, height: gh * 0.56)
+                .offset(x: gw * 0.80, y: gh * 0.03)
+
+            Circle()
+                .fill(AppTheme.chalk)
+                .frame(width: 5, height: 5)
+                .offset(x: gw * 0.80 + gw * 0.025 - 2.5, y: gh * 0.10)
+
+            hoarding(gw: gw, gh: gh)
+        }
+    }
+
+    /// The sentence, printed on the advertising panel on the platform wall.
+    ///
+    /// It is the only text outside, it is the only thing that resolves, and it
+    /// is deliberately set at callout rather than title: at fifteen points it
+    /// fits the panel in three lines, and three lines is what a real hoarding
+    /// looks like. A bigger size would have made the panel a caption.
+    private func hoarding(gw: CGFloat, gh: CGFloat) -> some View {
+        let panelW = gw * 0.66
+        let panelH = gh * 0.41
+
+        return ZStack {
+            Rectangle()
+                .fill(AppTheme.paper)
+
+            Text(l10n.t("Some blur, once it starts, never comes back."))
+                .font(TypeScale.font(.callout))
+                .foregroundColor(AppTheme.ink)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+        }
+        .frame(width: panelW, height: panelH)
+        .offset(x: gw * 0.02, y: gh * 0.14)
     }
 }
