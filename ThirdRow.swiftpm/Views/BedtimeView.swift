@@ -282,7 +282,7 @@ private struct BedroomScene: View {
         /// Duvet, in the phone's own light. Warm and mid-dark; it has to be
         /// lighter than the wall or the foreground disappears, and darker than
         /// the phone or the eye goes to the wrong object.
-        static let duvet = AppTheme.mix(AppTheme.wood, AppTheme.ink, 0.65)
+        static let duvet = AppTheme.mix(AppTheme.wood, AppTheme.ink, 0.60)
 
         /// The phone's back and bezel. Cool, because a screen is.
         static let phoneBody = AppTheme.mix(AppTheme.ink, .white, 0.10)
@@ -302,7 +302,14 @@ private struct BedroomScene: View {
             let floorLine = h * 0.72
 
             ZStack(alignment: .topLeading) {
-                // The wall, lit from below.
+                // The wall, lit from below. It runs the full height rather than
+                // stopping at the floor line, on purpose: the blurred group
+                // above it has a floor inside it, and a Gaussian on a layer
+                // whose content touches the layer's edge fades over that edge.
+                // With the gradient behind it, that fade blends wall into wall;
+                // with nothing behind it, it would blend the dark floor into the
+                // white page this scene sits on, and the bottom of the frame
+                // would have a grey haze along it.
                 Rectangle()
                     .fill(
                         LinearGradient(
@@ -311,17 +318,7 @@ private struct BedroomScene: View {
                             endPoint: .bottom
                         )
                     )
-                    .frame(width: w, height: floorLine)
-
-                Rectangle()
-                    .fill(Tone.floor)
-                    .frame(width: w, height: h - floorLine)
-                    .offset(y: floorLine)
-
-                Rectangle()
-                    .fill(Tone.skirting)
-                    .frame(width: w, height: max(1, h * 0.009))
-                    .offset(y: floorLine - h * 0.005)
+                    .frame(width: w, height: h)
 
                 // Everything on the far wall, at one distance, under one blur.
                 //
@@ -360,7 +357,36 @@ private struct BedroomScene: View {
         let doorY = h * 0.19
         let doorH = floorLine - doorY
 
+        // Every stroke in this group is a fraction of the canvas width, for the
+        // same reason the phone is: a window frame is a physical thickness, so
+        // it subtends a fixed angle, so it scales with the frame. Four points of
+        // mullion is a sash window on an iPhone and a hairline on an iPad.
+        let bar = max(3, w * 0.011)
+        let casing = bar * 1.4
+        let sill = bar
+        let hallLight = bar * 0.85
+        let handle = bar * 1.3
+
         return ZStack(alignment: .topLeading) {
+            // --- Floor and skirting ----------------------------------------
+            //
+            // These belong inside the blurred group, not outside it. The
+            // wall/floor junction is four metres away, so it is soft in the
+            // room; drawn sharp, the three bands — wall, floor, duvet — read as
+            // three stacked swatches with two hard lines between them, which is
+            // exactly how the first attempt at this picture looked. A floor's
+            // own body does not change under a blur, but its edge does, and the
+            // edge is the whole reason it is here.
+            Rectangle()
+                .fill(Tone.floor)
+                .frame(width: w, height: h - floorLine)
+                .offset(y: floorLine)
+
+            Rectangle()
+                .fill(Tone.skirting)
+                .frame(width: w, height: max(1, h * 0.009))
+                .offset(y: floorLine - h * 0.005)
+
             // --- The window -------------------------------------------------
             //
             // Frame first, then glass, then the frame's own bars over it. The
@@ -368,8 +394,8 @@ private struct BedroomScene: View {
             // there is no z-index or offset fudging anywhere below.
             RoundedRectangle(cornerRadius: 2)
                 .fill(Tone.frameWood)
-                .frame(width: winW + 12, height: winH + 12)
-                .offset(x: winX - 6, y: winY - 6)
+                .frame(width: winW + casing * 2, height: winH + casing * 2)
+                .offset(x: winX - casing, y: winY - casing)
 
             Rectangle()
                 .fill(Tone.windowPane)
@@ -384,95 +410,120 @@ private struct BedroomScene: View {
                 .frame(width: winW, height: winH * 0.30)
                 .offset(x: winX, y: winY + winH * 0.70)
 
-            // One vertical mullion, one horizontal rail. These two bars are the
+            // One vertical mullion and two horizontal rails. These bars are the
             // reason anyone can tell it is a window: a frame alone is a panel,
-            // and a panel with a cross in it is a window.
+            // and a panel with a cross in it is a window. The lower rail sits
+            // exactly on the top edge of the city glow, so the lit band reads as
+            // a lower pane rather than as a rectangle painted on the glass.
             Rectangle()
                 .fill(Tone.frameWood)
-                .frame(width: 4, height: winH)
-                .offset(x: winX + winW * 0.5 - 2, y: winY)
+                .frame(width: bar, height: winH)
+                .offset(x: winX + winW * 0.5 - bar / 2, y: winY)
 
             Rectangle()
                 .fill(Tone.frameWood)
-                .frame(width: winW, height: 4)
-                .offset(x: winX, y: winY + winH * 0.42 - 2)
+                .frame(width: winW, height: bar)
+                .offset(x: winX, y: winY + winH * 0.42 - bar / 2)
+
+            Rectangle()
+                .fill(Tone.frameWood)
+                .frame(width: winW, height: bar)
+                .offset(x: winX, y: winY + winH * 0.70 - bar / 2)
 
             Rectangle()
                 .fill(Tone.skirting)
-                .frame(width: winW + 16, height: 4)
-                .offset(x: winX - 8, y: winY + winH + 6)
+                .frame(width: winW + casing * 3, height: sill)
+                .offset(x: winX - casing * 1.5, y: winY + winH + casing)
 
             // --- The door ---------------------------------------------------
             RoundedRectangle(cornerRadius: 2)
                 .fill(Tone.frameWood)
-                .frame(width: doorW + 10, height: doorH + 5)
-                .offset(x: doorX - 5, y: doorY - 5)
+                .frame(width: doorW + casing * 2, height: doorH + casing)
+                .offset(x: doorX - casing, y: doorY - casing)
 
             Rectangle()
                 .fill(Tone.door)
                 .frame(width: doorW, height: doorH)
                 .offset(x: doorX, y: doorY)
 
-            // The hall light. Three points tall, which at seven points of blur
-            // is a smear rather than a line — and that smear is the loss the
-            // chapter is about, so the strip is deliberately not wider.
+            // The hall light. Four points tall, which at nine points of blur
+            // on this canvas is a smear rather than a line — and that smear is
+            // the loss the chapter is about. It may not be thicker than the
+            // door's own casing or it stops reading as light *under* a door.
             Rectangle()
                 .fill(Tone.hallLight)
-                .frame(width: doorW - 6, height: 3)
-                .offset(x: doorX + 3, y: doorY + doorH - 3)
+                .frame(width: doorW - hallLight * 2, height: hallLight)
+                .offset(x: doorX + hallLight, y: doorY + doorH - hallLight)
 
             Circle()
                 .fill(Tone.handle)
-                .frame(width: 5, height: 5)
-                .offset(x: doorX + doorW - 15, y: doorY + doorH * 0.46)
+                .frame(width: handle, height: handle)
+                .offset(x: doorX + doorW - handle * 3, y: doorY + doorH * 0.46)
         }
     }
 
     /// The duvet: the only surface at arm's length, so the only thing that keeps
-    /// its edges while the wall loses its own. Its top corner radius is large
-    /// because a duvet has a rolled edge, and a square one reads as a table.
+    /// its edges while the wall loses its own.
+    ///
+    /// The corner radius is large and the panel overhangs the frame on both
+    /// sides, which is deliberate: the curve has to be *visible* inside the
+    /// picture, or a rectangle across the bottom is a skirt of paint rather than
+    /// the thing the phone is resting on.
     private func duvet(w: CGFloat, h: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 30)
+        RoundedRectangle(cornerRadius: 52)
             .fill(Tone.duvet)
-            .frame(width: w * 1.1, height: h * 0.34)
-            .offset(x: -w * 0.05, y: h * 0.78)
+            .frame(width: w * 1.04, height: h * 0.24)
+            .offset(x: -w * 0.02, y: h * 0.80)
     }
 
     /// The phone, in the hand, at the bottom of the frame.
     ///
-    /// The lines are a page of text, not a chat: four full lines and a short
-    /// last one is what reading looks like, and it is the only text the eye can
-    /// resolve in this room. Nothing here is ever blurred — the whole chapter
-    /// turns on that being visible.
+    /// Every dimension here is a fraction of the canvas *width*, not a fixed
+    /// number of points, and that is not tidiness — it is the only way the
+    /// object stays an object. The phone is seven centimetres wide at
+    /// thirty-five centimetres from the eye, so it subtends about eleven
+    /// degrees, which is a fixed fraction of a forty-degree frame. A fixed
+    /// 160-point phone is a phone on an iPhone and a business card on an iPad,
+    /// and the first screenshot of this scene was a business card: nearly square,
+    /// with a bezel radius that belonged to a different object.
+    ///
+    /// The lines are a page of text, not a chat: full lines and a short last one
+    /// is what reading looks like, and it is the only text the eye can resolve
+    /// in this room. Nothing here is ever blurred — the whole chapter turns on
+    /// that being visible.
     private func phone(w: CGFloat, h: CGFloat) -> some View {
-        let phoneW = w * 0.46
-        let phoneH = h * 0.33
-        let inner = phoneW - 30
-        let lines: [CGFloat] = [0.52, 0.92, 0.88, 0.60, 0.79, 0.33]
+        let phoneW = w * 0.30
+        let phoneH = w * 0.61
+        let pad = w * 0.043
+        let corner = w * 0.042
+        let lineH = max(2, w * 0.011)
+        let gap = w * 0.020
+        let inner = phoneW - pad * 2
+        let lines: [CGFloat] = [0.52, 0.92, 0.88, 0.95, 0.60, 0.90, 0.86, 0.93, 0.79, 0.33]
 
         return ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 20)
+            RoundedRectangle(cornerRadius: corner)
                 .fill(Tone.phoneBody)
                 .frame(width: phoneW, height: phoneH)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 20)
-                        .strokeBorder(Tone.phoneEdge, lineWidth: 1.2)
+                    RoundedRectangle(cornerRadius: corner)
+                        .strokeBorder(Tone.phoneEdge, lineWidth: max(1, w * 0.0022))
                 )
                 // It is resting on the duvet, so it gets a shadow like anything
                 // else in this project that touches a surface.
                 .contactShadow(height: 0.33, strength: 0.9, canvasWidth: w)
 
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: gap) {
                 ForEach(lines.indices, id: \.self) { row in
-                    RoundedRectangle(cornerRadius: 1.5)
+                    RoundedRectangle(cornerRadius: lineH / 2)
                         .fill(AppTheme.chalk.opacity(row == 0 ? 0.55 : 0.82))
-                        .frame(width: inner * lines[row], height: row == 0 ? 6 : 5)
+                        .frame(width: inner * lines[row], height: row == 0 ? lineH * 1.4 : lineH)
                 }
             }
-            .padding(.horizontal, 15)
-            .padding(.top, 22)
+            .padding(.horizontal, pad)
+            .padding(.top, pad)
         }
         .frame(width: phoneW, height: phoneH, alignment: .topLeading)
-        .offset(x: (w - phoneW) / 2, y: h * 0.60)
+        .offset(x: (w - phoneW) / 2, y: h * 0.58)
     }
 }

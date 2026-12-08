@@ -306,6 +306,15 @@ private struct TrainWindowScene: View {
 
         /// The window latch, in front of the glass.
         static let latch = AppTheme.mix(AppTheme.wall, .black, 0.55)
+
+        /// The ledge under the window: the carriage wall catching the light
+        /// from outside at a glancing angle, so it is *lighter* than the wall
+        /// above it rather than darker.
+        static let ledge = AppTheme.mix(AppTheme.wood, AppTheme.chalk, 0.34)
+
+        /// The seam along the top of the seat. Slightly lighter than the fabric,
+        /// because a seam catches light.
+        static let seam = AppTheme.mix(AppTheme.board, AppTheme.chalk, 0.30)
     }
 
     var body: some View {
@@ -319,7 +328,9 @@ private struct TrainWindowScene: View {
             let frameY = h * 0.10
             let frameW = w * 0.90
             let frameH = h * 0.52
-            let lip: CGFloat = 13
+            // Canvas-relative, like every other thickness in the piece: a
+            // gasket is a physical width, so it subtends a fixed angle.
+            let lip = max(8, w * 0.019)
             let glassW = frameW - lip * 2
             let glassH = frameH - lip * 2
 
@@ -328,7 +339,7 @@ private struct TrainWindowScene: View {
                     .fill(Tone.interior)
                     .frame(width: w, height: h)
 
-                RoundedRectangle(cornerRadius: 26)
+                RoundedRectangle(cornerRadius: w * 0.028)
                     .fill(Tone.gasket)
                     .frame(width: frameW, height: frameH)
                     .offset(x: frameX, y: frameY)
@@ -339,13 +350,13 @@ private struct TrainWindowScene: View {
                 outside(gw: glassW, gh: glassH)
                     .frame(width: glassW, height: glassH, alignment: .topLeading)
                     .blur(radius: defocus.radius(at: Distance.outside, width: w))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .clipShape(RoundedRectangle(cornerRadius: max(6, w * 0.015)))
                     .offset(x: frameX + lip, y: frameY + lip)
 
                 // The glass itself: a diagonal sheen, on the near face, so it
                 // is sharp at every alignment. Two reflections are enough to
                 // say "there is a pane here"; one is a gradient, two is glass.
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: max(6, w * 0.015))
                     .fill(
                         LinearGradient(
                             colors: [
@@ -362,15 +373,43 @@ private struct TrainWindowScene: View {
 
                 RoundedRectangle(cornerRadius: 2)
                     .fill(Tone.latch)
-                    .frame(width: w * 0.10, height: 5)
-                    .offset(x: frameX + (frameW - w * 0.10) / 2, y: frameY + frameH - 10)
+                    .frame(width: w * 0.10, height: max(4, w * 0.006))
+                    .offset(x: frameX + (frameW - w * 0.10) / 2,
+                            y: frameY + frameH - max(4, w * 0.006) * 2)
+
+                // The ledge under the window. Without it the carriage wall is a
+                // flat brown field from the bottom of the frame to the seat, and
+                // a flat field is what makes a drawn room look like a mock-up.
+                Rectangle()
+                    .fill(Tone.ledge)
+                    .frame(width: w, height: max(5, w * 0.0075))
+                    .offset(y: frameY + frameH + w * 0.002)
+
+                // The luggage rack, above the window. One bar and its lip, at
+                // half a metre, so it stays sharp: it is the cheapest thing in
+                // this picture that says "carriage" rather than "wall".
+                Rectangle()
+                    .fill(Tone.gasket)
+                    .frame(width: w, height: max(4, w * 0.0063))
+                    .offset(y: h * 0.045)
+
+                Rectangle()
+                    .fill(Tone.latch)
+                    .frame(width: w, height: max(2, w * 0.0021))
+                    .offset(y: h * 0.045 + max(4, w * 0.0063) + 1)
 
                 // The seat, in front, at arm's length. Sharp, like the phone in
-                // the last chapter, and for the same reason.
-                RoundedRectangle(cornerRadius: 16)
+                // the last chapter, and for the same reason. The seam along its
+                // top edge is what keeps it from reading as a floor.
+                RoundedRectangle(cornerRadius: w * 0.05)
                     .fill(Tone.seat)
-                    .frame(width: w * 1.06, height: h * 0.32)
-                    .offset(x: -w * 0.03, y: h * 0.80)
+                    .frame(width: w * 0.98, height: h * 0.24)
+                    .offset(x: w * 0.01, y: h * 0.80)
+
+                Rectangle()
+                    .fill(Tone.seam)
+                    .frame(width: w * 0.90, height: max(2, w * 0.0021))
+                    .offset(x: w * 0.05, y: h * 0.80 + w * 0.014)
             }
             .frame(width: w, height: h, alignment: .topLeading)
             .clipped()
@@ -399,18 +438,13 @@ private struct TrainWindowScene: View {
 
             Rectangle()
                 .fill(Tone.edgeLine)
-                .frame(width: gw, height: 3)
-                .offset(y: gh * 0.58 - 3)
+                .frame(width: gw, height: max(3, gh * 0.012))
+                .offset(y: gh * 0.58 - max(3, gh * 0.012))
 
             Rectangle()
                 .fill(Tone.pillar)
                 .frame(width: gw * 0.05, height: gh * 0.56)
                 .offset(x: gw * 0.80, y: gh * 0.03)
-
-            Circle()
-                .fill(AppTheme.chalk)
-                .frame(width: 5, height: 5)
-                .offset(x: gw * 0.80 + gw * 0.025 - 2.5, y: gh * 0.10)
 
             hoarding(gw: gw, gh: gh)
         }
@@ -418,27 +452,26 @@ private struct TrainWindowScene: View {
 
     /// The sentence, printed on the advertising panel on the platform wall.
     ///
-    /// It is the only text outside, it is the only thing that resolves, and it
-    /// is deliberately set at callout rather than title: at fifteen points it
-    /// fits the panel in three lines, and three lines is what a real hoarding
-    /// looks like. A bigger size would have made the panel a caption.
+    /// The panel hugs its own text instead of being a fraction of the glass, and
+    /// that is the fix for a real failure: the first version sized it to the
+    /// canvas, which on an iPad made a 556-by-268 white card with one thin line
+    /// of type floating in the middle of it. A hoarding is as tall as its copy,
+    /// and on a wide screen that makes it a wide, short banner — which is what
+    /// a hoarding across a platform actually looks like.
+    ///
+    /// Fifteen points, not twenty-one: the sentence has to wrap to two or three
+    /// lines to read as printed copy, and at three lines it is what the eye has
+    /// to resolve. A bigger size would have made the panel a caption.
     private func hoarding(gw: CGFloat, gh: CGFloat) -> some View {
-        let panelW = gw * 0.66
-        let panelH = gh * 0.41
-
-        return ZStack {
-            Rectangle()
-                .fill(AppTheme.paper)
-
-            Text(l10n.t("Some blur, once it starts, never comes back."))
-                .font(TypeScale.font(.callout))
-                .foregroundColor(AppTheme.ink)
-                .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-        }
-        .frame(width: panelW, height: panelH)
-        .offset(x: gw * 0.02, y: gh * 0.14)
+        Text(l10n.t("Some blur, once it starts, never comes back."))
+            .font(TypeScale.font(.callout))
+            .foregroundColor(AppTheme.ink)
+            .multilineTextAlignment(.center)
+            .lineSpacing(2)
+            .padding(.horizontal, max(10, gw * 0.020))
+            .padding(.vertical, max(8, gh * 0.045))
+            .frame(width: gw * 0.54)
+            .background(AppTheme.paper)
+            .offset(x: gw * 0.06, y: gh * 0.20)
     }
 }
