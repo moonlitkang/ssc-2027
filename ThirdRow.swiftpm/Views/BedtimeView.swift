@@ -470,10 +470,16 @@ private struct BedroomScene: View {
     /// picture, or a rectangle across the bottom is a skirt of paint rather than
     /// the thing the phone is resting on.
     private func duvet(w: CGFloat, h: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 52)
+        // An ellipse, not a rounded rectangle. A rounded rectangle whose
+        // corners are outside the frame is a rectangle, and a rectangle across
+        // the bottom of the picture is a step; an ellipse two canvases wide has
+        // a top edge that falls about four per cent from the middle to the
+        // sides, and that shallow arc is what makes the near field read as a
+        // mass you are lying under rather than a surface you are standing on.
+        Ellipse()
             .fill(Tone.duvet)
-            .frame(width: w * 1.04, height: h * 0.24)
-            .offset(x: -w * 0.02, y: h * 0.80)
+            .frame(width: w * 2.0, height: h * 0.62)
+            .offset(x: -w * 0.5, y: h * 0.72)
     }
 
     /// The phone, in the hand, at the bottom of the frame.

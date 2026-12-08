@@ -104,8 +104,19 @@ WorkBuddy 会话内另有同名 skill（`.workbuddy/skills/thirdrow-release/`）
 `--update` 会把理由写进 `docs/plan/guard_baseline.json` 的 `changelog`。
 **没有理由的 `--update` 等于删除护栏**，评审时会看到。
 
-CI 里 `guard.py` 是**阻塞**的。`visual_check.py` 已在 2026-12-07 按 Xcode 27 构建
-重拍并重建基线（7 张全绿），可以改成阻塞。
+CI 里 `guard.py` 是**阻塞**的，`visual_check.py` 也是阻塞的。
+
+**截图拍摄点**（`-startAt`）的完整清单在 `Views/RootView.swift` 的 `init` 注释里。
+第二、三章必须用 `bedtime` / `irreversibleBlur` / `irreversibleAim` 三个点，
+不能用 `irreversible`：
+
+| 拍摄点 | 为什么不能换成别的 |
+|---|---|
+| `bedtime` | 直接跳到这里不会经过 `StageView`，所以要靠 `carriesPrescription` 把处方补成十二月 |
+| `irreversibleBlur` | 模拟器没有陀螺仪，不强制 `sensor.available` 就会在 6 秒后落到 fallback，拍到的是"放弃"那一屏 |
+| `irreversibleAim` | 同上，并且要 `override(roll:pitch:)` 才能拍到唯一一帧"对准后读得出来"的画面 |
+
+CI 给状态栏下了固定覆盖（9:41 / 满电 / 满格），截图顶部因此稳定，`V05` 才有意义。
 
 ## 6. 视觉验收不许用形容词
 
@@ -122,17 +133,15 @@ CI 里 `guard.py` 是**阻塞**的。`visual_check.py` 已在 2026-12-07 按 Xco
 | `EyeState` 30 Hz `Timer` | G22 | T8 |
 | ~~图标仍是 `.placeholder(.butterfly)`~~ **已完成 2026-12-07：`tools/make_icon.py`** | G10 | T0 ✅ |
 | 2 处 `.shadow` 未收进 `ContactShadow.swift` | G24 | T3 |
-| 截图顶部带系统通知横幅 | V05 | 提交前重拍 |
-| **`docs/screens/` 是 2026-10-21 的，比代码旧 13 个提交** | V10 | **必须重拍** |
+| 第二、三章只有尺寸/调色板验收（V01/V06），没有构图验收 | V11/V12 | 待补 |
 
-### 7.1 `visual_check.py` 当前 4 条 FAIL（重拍后应全部消失）
+### 7.1 `visual_check.py` 的覆盖率缺口
 
-| 编号 | 现象 | 真实原因 |
-|---|---|---|
-| V10 | 截图早于代码 | 10-24「房间后退」与 10-25 三个提交从未被渲染过 |
-| V03 | 02 与 03 黑板一样大（0.146 / 0.146） | 旧图早于透视特性；当前代码里 `perspective = 3.5 / boardDistance` |
-| V04 | 第 3 排清晰比 0.07 < 0.25 | 旧构建的模糊系数偏大（后从 18 降到 11）；需新图验证 |
-| V08 | 第 7 排遮挡 0% | 旧图里人头没有遮挡黑板；需 T6 米制投影 |
+`docs/screens/01–05`（教室、揭示、终局）有构图级度量：黑板占比、清晰比、人头遮挡。
+`06-bedtime` / `07/08-irreversible` 目前只过 V01（尺寸）、V06（调色板）、
+V05（顶部带）。也就是说"手机是清楚的、墙是糊的"这句主张**还没有数字**。
+补法是 V11（06 的手机区 ÷ 墙区边缘峰值）与 V12（08 ÷ 07 的牌子区），
+区域要按新图实测后写进 `visual_baseline.json`，不能先写阈值再找区域。
 
 ## 8. 什么时候必须停下来问人
 

@@ -290,27 +290,36 @@ private struct TrainWindowScene: View {
         /// poster, and the same rectangle inside a black border is a window.
         static let gasket = AppTheme.mix(AppTheme.ink, AppTheme.wood, 0.22)
 
-        /// The seat in the foreground. Cool, because carriage fabric is the one
-        /// upholstered surface in the piece.
-        static let seat = AppTheme.mix(AppTheme.board, AppTheme.wood, 0.35)
+        /// Dusk, over the tracks. The brightest field outside, which is what
+        /// keeps the glass reading as a hole in the wall rather than a screen.
+        static let dusk = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.34)
 
-        /// Overcast sky over the tracks.
-        static let sky = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.32)
+        /// The rooftops across the tracks: a silhouette, so the darkest thing
+        /// out there. Four blocks at four heights, because a skyline of one
+        /// block is a wall.
+        static let rooftop = AppTheme.mix(AppTheme.ink, AppTheme.wood, 0.15)
 
-        /// The wall on the far side of the platform, and the canopy that roofs
-        /// the platform — same value, because both are the far side of the
-        /// same building.
-        static let farWall = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.48)
+        /// The platform. Dark, but not black: it is lit by its own lamps and by
+        /// whatever is left of the sky.
+        static let platform = AppTheme.mix(AppTheme.wood, AppTheme.ink, 0.55)
 
-        /// The platform, in the shade of its own canopy.
-        static let platform = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.58)
+        /// The wet band where the platform meets the tracks, catching the last
+        /// of the light. Without it the platform is a flat field.
+        static let sheen = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.60)
 
-        /// The painted safety line. The only straight horizontal in the view
-        /// outside, and the edge the eye uses to judge the far blur.
+        /// The painted safety line. The only straight horizontal out there, and
+        /// the edge the eye uses to judge how badly the far field is blurred.
         static let edgeLine = AppTheme.mix(AppTheme.chalk, AppTheme.wall, 0.30)
 
-        /// The pillars and the hangers the sign hangs from. Steel.
+        /// Pillars, lamp posts, the frame of the hoarding. Steel in the dark.
         static let steel = AppTheme.mix(AppTheme.wall, AppTheme.ink, 0.72)
+
+        /// The hoarding's own board, behind its paper. Slightly darker than the
+        /// platform it stands on, so the panel reads as mounted, not painted.
+        static let board = AppTheme.mix(AppTheme.ink, AppTheme.wood, 0.35)
+
+        /// The lamp head. The one point of light outside.
+        static let lamp = AppTheme.chalk
 
         /// The window latch, in front of the glass.
         static let latch = AppTheme.mix(AppTheme.wall, .black, 0.55)
@@ -320,9 +329,10 @@ private struct TrainWindowScene: View {
         /// *lighter* than the wall they are stuck to rather than darker.
         static let ledge = AppTheme.mix(AppTheme.wood, AppTheme.chalk, 0.34)
 
-        /// The seam along the top of the seat. Slightly lighter than the fabric,
-        /// because a seam catches light.
-        static let seam = AppTheme.mix(AppTheme.board, AppTheme.chalk, 0.30)
+        /// The table in front of you, at arm's length and lit by the window. The
+        /// nearest thing in the frame, and the one surface that says you are
+        /// sitting down rather than standing in a corridor.
+        static let table = AppTheme.mix(AppTheme.wood, AppTheme.chalk, 0.22)
     }
 
     var body: some View {
@@ -357,7 +367,6 @@ private struct TrainWindowScene: View {
                 Rectangle()
                     .fill(Tone.ceiling)
                     .frame(width: w, height: h * 0.055)
-                    .offset(y: 0)
 
                 Rectangle()
                     .fill(Tone.ledge)
@@ -420,116 +429,135 @@ private struct TrainWindowScene: View {
                     .frame(width: w, height: max(2, w * 0.0025))
                     .offset(y: frameY + frameH + w * 0.004 + max(6, w * 0.011))
 
-                // The seat, in front, at arm's length. Sharp, like the phone in
-                // the last chapter, and for the same reason. The seam along its
-                // top edge is what keeps it from reading as a floor.
-                RoundedRectangle(cornerRadius: w * 0.05)
-                    .fill(Tone.seat)
-                    .frame(width: w * 0.98, height: h * 0.28)
-                    .offset(x: w * 0.01, y: h * 0.76)
+                // The table, in front, at arm's length. Light because the
+                // window is above it: this is the one surface indoors that the
+                // outside lights, and that is why it is the brightest thing in
+                // the carriage. Sharp at every alignment, like the phone in the
+                // last chapter.
+                Rectangle()
+                    .fill(Tone.table)
+                    .frame(width: w * 1.02, height: h * 0.18)
+                    .offset(x: -w * 0.01, y: h * 0.86)
 
                 Rectangle()
-                    .fill(Tone.seam)
-                    .frame(width: w * 0.90, height: max(2, w * 0.0021))
-                    .offset(x: w * 0.05, y: h * 0.76 + w * 0.014)
+                    .fill(Tone.gasket)
+                    .frame(width: w, height: max(2, w * 0.0028))
+                    .offset(y: h * 0.86)
             }
             .frame(width: w, height: h, alignment: .topLeading)
             .clipped()
         }
     }
 
-    /// The view through the glass: a covered platform, seen from inside.
+    /// The view through the glass: dusk, rooftops, a platform, a lit hoarding.
     ///
-    /// Three bands and two objects, in the order they stand in: sky, the wall
-    /// across the tracks, the canopy that roofs the platform, the platform
-    /// itself with its painted edge, one pillar, and the sign hanging over it.
-    ///
-    /// The canopy is the shape that does the most work. Without it this was a
-    /// grey field with a white line and a pillar on it, which is a diagram of a
-    /// platform rather than a platform; a dark roof band along the top makes
-    /// the light band under it read as *shelter*, which is what you are looking
-    /// at from a train.
+    /// The previous version of this was a roofed platform in daylight, drawn as
+    /// bands: a canopy, a wall, a grey floor with a white line on it. Flat bands
+    /// have no perspective, so the only way they read as a place is tonal
+    /// contrast, and a daylight platform has none. Dusk does: a bright sky, a
+    /// black skyline, a dark platform, one painted line, one lamp, and one lit
+    /// panel carrying the sentence. The panel is the brightest thing out there
+    /// and the only thing with text on it, which makes it the thing the eye
+    /// aims at without being told to.
     private func outside(gw: CGFloat, gh: CGFloat) -> some View {
-        let canopy = gh * 0.13
-        let rail = gh * 0.56
+        let horizon = gh * 0.44
         let lineH = max(3, gh * 0.012)
 
         return ZStack(alignment: .topLeading) {
             Rectangle()
-                .fill(Tone.sky)
+                .fill(Tone.dusk)
                 .frame(width: gw, height: gh)
 
+            // The skyline. Four blocks at four heights, all standing on the same
+            // horizon — a single block is a wall, and two is a gate.
             Rectangle()
-                .fill(Tone.farWall)
-                .frame(width: gw, height: rail - canopy)
-                .offset(y: canopy)
-
+                .fill(Tone.rooftop)
+                .frame(width: gw * 0.24, height: gh * 0.12)
+                .offset(x: gw * 0.01, y: horizon - gh * 0.12)
             Rectangle()
-                .fill(Tone.farWall)
-                .frame(width: gw, height: canopy)
-
-            // The canopy sits in front of the wall and throws a dark underside
-            // a few points under itself. That shadow is the whole difference
-            // between a roof and a stripe.
+                .fill(Tone.rooftop)
+                .frame(width: gw * 0.13, height: gh * 0.18)
+                .offset(x: gw * 0.27, y: horizon - gh * 0.18)
             Rectangle()
-                .fill(Tone.steel)
-                .frame(width: gw, height: gh * 0.012)
-                .offset(y: canopy - gh * 0.012)
+                .fill(Tone.rooftop)
+                .frame(width: gw * 0.26, height: gh * 0.14)
+                .offset(x: gw * 0.44, y: horizon - gh * 0.14)
+            Rectangle()
+                .fill(Tone.rooftop)
+                .frame(width: gw * 0.20, height: gh * 0.09)
+                .offset(x: gw * 0.76, y: horizon - gh * 0.09)
 
+            // The platform, and the wet strip where it meets the tracks.
             Rectangle()
                 .fill(Tone.platform)
-                .frame(width: gw, height: gh - rail)
-                .offset(y: rail)
+                .frame(width: gw, height: gh - horizon)
+                .offset(y: horizon)
+
+            Rectangle()
+                .fill(Tone.sheen)
+                .frame(width: gw, height: gh * 0.07)
+                .offset(y: horizon)
 
             Rectangle()
                 .fill(Tone.edgeLine)
                 .frame(width: gw, height: lineH)
-                .offset(y: rail - lineH)
+                .offset(y: horizon - lineH)
 
+            // One lamp on a post. Off it the platform has no light source, and
+            // an unlit object is a colour, not a place.
             Rectangle()
                 .fill(Tone.steel)
-                .frame(width: gw * 0.045, height: rail)
-                .offset(x: gw * 0.80, y: 0)
+                .frame(width: gw * 0.008, height: gh * 0.34)
+                .offset(x: gw * 0.84, y: horizon - gh * 0.34)
 
-            hangingSign(gw: gw, gh: gh, canopy: canopy)
+            Rectangle()
+                .fill(Tone.lamp)
+                .frame(width: gw * 0.045, height: gh * 0.013)
+                .offset(x: gw * 0.822, y: horizon - gh * 0.35)
+
+            hoarding(gw: gw, gh: gh, horizon: horizon)
         }
     }
 
-    /// The sentence, on a platform sign, hanging from the canopy.
+    /// The sentence, on a lit hoarding standing on the platform.
     ///
     /// The panel hugs its own text instead of being a fraction of the glass:
     /// sized to the canvas it was a 556-by-268 white card on an iPad with one
-    /// thin line floating in the middle of it. A sign is as tall as its copy.
+    /// thin line floating in the middle of it. It is wrapped in the hoarding's
+    /// own dark board, which is what makes it read as a panel bolted to a frame
+    /// rather than a label pasted on the view — and the frame is fixed in size
+    /// while the copy inside it is not.
     ///
-    /// Hanging it from the canopy — two hangers, four points wide — is what
-    /// makes it read as a station sign rather than a label pasted on the sky.
-    /// It is also the only object outside that changes when the player aims,
-    /// because it is the only one carrying text.
-    private func hangingSign(gw: CGFloat, gh: CGFloat, canopy: CGFloat) -> some View {
-        let panelW = gw * 0.50
-        let top = canopy + gh * 0.045
+    /// The whole assembly is bottom-aligned in a container that ends on the
+    /// platform, so the board stands on the ground at every screen size without
+    /// anyone having to know how tall the sentence wrapped.
+    private func hoarding(gw: CGFloat, gh: CGFloat, horizon: CGFloat) -> some View {
+        let ground = horizon + gh * 0.26
+        let inset = max(8, gw * 0.012)
+        let panel = gw * 0.46
 
-        return ZStack(alignment: .topLeading) {
-            Rectangle()
-                .fill(Tone.steel)
-                .frame(width: max(2, gw * 0.004), height: gh * 0.045)
-                .offset(x: gw * 0.14, y: canopy)
-
-            Rectangle()
-                .fill(Tone.steel)
-                .frame(width: max(2, gw * 0.004), height: gh * 0.045)
-                .offset(x: gw * 0.14 + panelW - max(2, gw * 0.004), y: canopy)
-
+        return VStack(spacing: 0) {
             Text(l10n.t("Some blur, once it starts, never comes back."))
                 .font(TypeScale.font(.callout))
                 .foregroundColor(AppTheme.ink)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
                 .padding(.horizontal, max(10, gw * 0.020))
-                .padding(.vertical, max(8, gh * 0.030))
-                .frame(width: panelW)
+                .padding(.vertical, max(8, gh * 0.028))
+                .frame(width: panel)
                 .background(AppTheme.paper)
-                .offset(x: gw * 0.14, y: top)
+                .padding(inset)
+                .background(Tone.board)
+
+            // The shadow the board throws on the platform. Without it the board
+            // ends on a horizontal line with more ground underneath and reads as
+            // a poster floating in front of the platform instead of standing on
+            // it — which is exactly what the previous version looked like.
+            Rectangle()
+                .fill(Tone.gasket.opacity(0.55))
+                .frame(width: panel + inset * 3, height: max(2, gh * 0.008))
         }
+        .frame(width: panel + inset * 2, height: ground - horizon * 0.62, alignment: .bottom)
+        .offset(x: gw * 0.08, y: horizon * 0.62)
     }
 }
