@@ -20,3 +20,7 @@ shot-*.png
 build.log
 archive.log
 failure.md
+
+# 本地抓图/比对用的临时目录，不进仓库
+.tmp-check/
+.tmp-shots/
