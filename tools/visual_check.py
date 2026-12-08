@@ -62,6 +62,28 @@ DEFAULT_THRESHOLDS = {
     "top_edge_delta_max": 0.004,
     "top_light_delta_max": 0.05,
     "board_area_drift_max": 0.15,
+    "phone_vs_wall_min": 8.0,
+    "sign_resolve_gain": 3.0,
+    "region_wall_mean_max": 0.30,
+    "region_sign_mean_min": 0.60,
+}
+
+# 第二、三章的量区。分数坐标 (x0, x1, y0, y1)，按 2026-12-08 Xcode 27 的截图实测标定。
+#
+# 写死是有意的。这两个场景没有黑板那种"能被颜色掩膜找出来"的锚点（一块手机、
+# 一块灯箱），所以量区只能按构图坐标给；构图一变它们就会失败，而失败正是
+# 它们该做的事：先看新图，再改量区，不要反过来。
+#
+#   phone  06 里手机的文字区 —— 全画面唯一 0 模糊的东西
+#   wall   06 里窗与门之间的远墙 —— 4 m，全场最糊的东西
+#   sign   07/08 里灯箱的纸面区 —— 同一块区域，一糊一清，这是 V12 的全部依据
+REGIONS = {
+    "06-bedtime.png": {
+        "phone": (0.38, 0.62, 0.50, 0.62),
+        "wall": (0.14, 0.44, 0.20, 0.45),
+    },
+    "07-irreversible.png": {"sign": (0.20, 0.58, 0.42, 0.58)},
+    "08-irreversible-sharp.png": {"sign": (0.20, 0.58, 0.42, 0.58)},
 }
 
 
@@ -85,6 +107,23 @@ def edge_peak(l):
     lap = (-4.0 * l + np.roll(l, 1, 0) + np.roll(l, -1, 0)
            + np.roll(l, 1, 1) + np.roll(l, -1, 1))
     return float(np.percentile(np.abs(lap), 99.5))
+
+
+def region_stats(l, box):
+    """一个小矩形里的边缘峰值和平均亮度。box 是分数坐标 (x0, x1, y0, y1)。
+
+    均值不只是诊断：它是量区自己的哨兵。量区写死在截图坐标里，构图一变就会
+    落到别的物体上（实测过一次：牌子区落在窗框上，两帧峰值完全相同，V12 因此
+    永远通过）。记录均值之后，规则可以要求"这块区域确实是亮的纸面"，量区漂移
+    就会以另一种方式失败，而不是安静地量错东西。
+    """
+    H, W = l.shape
+    x0, x1 = int(box[0] * W), int(box[1] * W)
+    y0, y1 = int(box[2] * H), int(box[3] * H)
+    r = l[y0:y1, x0:x1]
+    if r.size <= 16:
+        return {"peak": 0.0, "mean": 0.0}
+    return {"peak": edge_peak(r), "mean": float(r.mean())}
 
 
 def board_mask(a):
@@ -133,6 +172,9 @@ def measure(path):
     counts = np.bincount(q, minlength=32) / q.size
     out["palette"] = int((counts >= 0.01).sum())
     out["palette_fine"] = int((counts >= 0.0015).sum())
+
+    out["regions"] = {name: region_stats(L, box)
+                      for name, box in REGIONS.get(pathlib.Path(path).name, {}).items()}
 
     top = L[:int(H * 0.06), :]
     out["top_edge"] = float(np.abs(-4.0 * top + np.roll(top, 1, 0) + np.roll(top, -1, 0)
@@ -240,6 +282,39 @@ def judge(metrics, base, captured_at):
         add("V08", "03-row7.png", f'第 7 排遮挡 {g("03-row7.png", "occlusion"):.1%} '
                                   f'< {th["occlusion_row7_min"]:.0%}（人头必须真实遮挡黑板下缘）')
 
+    # V11 第二章：近处必须比远处清。这是那一章的全部主张，之前没有数字。
+    r6 = g("06-bedtime.png", "regions")
+    if r6:
+        phone, wall = r6.get("phone", {}), r6.get("wall", {})
+        if wall.get("mean", 1.0) > th.get("region_wall_mean_max", 0.30):
+            add("V11", "06-bedtime.png",
+                f'远墙量区平均亮度 {wall.get("mean", 0):.2f} 不像是那面暗墙'
+                f'（> {th.get("region_wall_mean_max", 0.30)}）—— 量区漂移了，先把坐标改回来')
+        else:
+            ratio = phone.get("peak", 0.0) / max(wall.get("peak", 0.0), 1e-6)
+            if ratio < th.get("phone_vs_wall_min", 8.0):
+                add("V11", "06-bedtime.png",
+                    f'手机区/远墙区边缘峰值 {ratio:.1f} < {th.get("phone_vs_wall_min", 8.0)}'
+                    f'（{phone.get("peak", 0):.4f} / {wall.get("peak", 0):.4f}）'
+                    f' —— 手机必须锐、墙必须糊，否则"问题在墙不在屏幕"就没了')
+
+    # V12 第三章：对准要让牌子清楚。同一块纸面，一糊一清。
+    r7 = g("07-irreversible.png", "regions")
+    r8 = g("08-irreversible-sharp.png", "regions")
+    if r7 and r8:
+        s7, s8 = r7.get("sign", {}), r8.get("sign", {})
+        if s8.get("mean", 0.0) < th.get("region_sign_mean_min", 0.60):
+            add("V12", "07/08",
+                f'牌子量区平均亮度 {s8.get("mean", 0):.2f} 不像是那块白纸'
+                f'（< {th.get("region_sign_mean_min", 0.60)}）—— 量区漂移了，先把坐标改回来')
+        else:
+            gain = s8.get("peak", 0.0) / max(s7.get("peak", 0.0), 1e-6)
+            if gain < th.get("sign_resolve_gain", 3.0):
+                add("V12", "07/08",
+                    f'对准后牌子区边缘峰值只涨 {gain:.1f} 倍 < {th.get("sign_resolve_gain", 3.0)}'
+                    f'（{s7.get("peak", 0):.4f} → {s8.get("peak", 0):.4f}）'
+                    f' —— 转手机必须真的把句子转出来')
+
     # V10 截图必须晚于最近一次代码改动
     last = last_code_commit_date()
     if last and captured_at:
@@ -309,11 +384,14 @@ def main():
                          ensure_ascii=False, indent=2))
     else:
         print(f"[visual] 检查 {len(files)} 张截图（{shots_dir}），拍摄于 {captured_at}")
-        print(f'{"截图":<18}{"黑板占比":>9}{"亮度":>7}{"清晰比":>8}{"遮挡":>8}{"主色":>6}{"顶边":>9}')
+        print(f'{"截图":<24}{"黑板占比":>9}{"亮度":>7}{"清晰比":>8}{"遮挡":>8}{"主色":>6}'
+              f'{"顶边":>9}  区域峰值')
         for name, m in metrics.items():
             bl = f'{m["board_luma"]:.3f}' if m["board_luma"] is not None else "  -  "
-            print(f'{name:<18}{m["board_area"]:>9.3f}{bl:>7}{m["sharp_ratio"]:>8.2f}'
-                  f'{m["occlusion"]:>8.1%}{m["palette"]:>6}{m["top_edge"]:>9.4f}')
+            regions = " ".join(f'{k}={v.get("peak", 0):.4f}/{v.get("mean", 0):.2f}'
+                               for k, v in m.get("regions", {}).items())
+            print(f'{name:<24}{m["board_area"]:>9.3f}{bl:>7}{m["sharp_ratio"]:>8.2f}'
+                  f'{m["occlusion"]:>8.1%}{m["palette"]:>6}{m["top_edge"]:>9.4f}  {regions}')
         if findings:
             print(f"\n=== FAIL {len(findings)} ===")
             for f in findings:

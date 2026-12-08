@@ -460,7 +460,12 @@ private struct TrainWindowScene: View {
     /// and the only thing with text on it, which makes it the thing the eye
     /// aims at without being told to.
     private func outside(gw: CGFloat, gh: CGFloat) -> some View {
-        let horizon = gh * 0.44
+        // The horizon, and the reason it is at 0.48 rather than 0.44: the
+        // hoarding stands on it, and on the narrowest canvas this runs on the
+        // board is taller than the sky above the horizon — it would be clipped
+        // by the top of the scene. Lowering the horizon by four per cent of the
+        // glass buys the board its own height back.
+        let horizon = gh * 0.48
         let lineH = max(3, gh * 0.012)
 
         return ZStack(alignment: .topLeading) {
@@ -468,24 +473,26 @@ private struct TrainWindowScene: View {
                 .fill(Tone.dusk)
                 .frame(width: gw, height: gh)
 
-            // The skyline. Four blocks at four heights, all standing on the same
-            // horizon — a single block is a wall, and two is a gate.
+            // The skyline. Four blocks, all standing on the same horizon and
+            // all touching: a single block is a wall, and blocks with sky
+            // between them are a bar chart, which is what the first attempt at
+            // this looked like.
             Rectangle()
                 .fill(Tone.rooftop)
-                .frame(width: gw * 0.24, height: gh * 0.12)
-                .offset(x: gw * 0.01, y: horizon - gh * 0.12)
+                .frame(width: gw * 0.26, height: gh * 0.12)
+                .offset(x: 0, y: horizon - gh * 0.12)
             Rectangle()
                 .fill(Tone.rooftop)
-                .frame(width: gw * 0.13, height: gh * 0.18)
-                .offset(x: gw * 0.27, y: horizon - gh * 0.18)
+                .frame(width: gw * 0.15, height: gh * 0.18)
+                .offset(x: gw * 0.26, y: horizon - gh * 0.18)
             Rectangle()
                 .fill(Tone.rooftop)
-                .frame(width: gw * 0.26, height: gh * 0.14)
-                .offset(x: gw * 0.44, y: horizon - gh * 0.14)
+                .frame(width: gw * 0.28, height: gh * 0.14)
+                .offset(x: gw * 0.41, y: horizon - gh * 0.14)
             Rectangle()
                 .fill(Tone.rooftop)
-                .frame(width: gw * 0.20, height: gh * 0.09)
-                .offset(x: gw * 0.76, y: horizon - gh * 0.09)
+                .frame(width: gw * 0.31, height: gh * 0.09)
+                .offset(x: gw * 0.69, y: horizon - gh * 0.09)
 
             // The platform, and the wet strip where it meets the tracks.
             Rectangle()
@@ -502,6 +509,26 @@ private struct TrainWindowScene: View {
                 .fill(Tone.edgeLine)
                 .frame(width: gw, height: lineH)
                 .offset(y: horizon - lineH)
+
+            // Paving joints. Two lines, at two depths: without them the
+            // platform is one brown field, and a field is not a surface you can
+            // tell the distance to.
+            Rectangle()
+                .fill(Tone.gasket.opacity(0.22))
+                .frame(width: gw, height: max(1, gh * 0.004))
+                .offset(y: horizon + gh * 0.15)
+            Rectangle()
+                .fill(Tone.gasket.opacity(0.22))
+                .frame(width: gw, height: max(1, gh * 0.004))
+                .offset(y: horizon + gh * 0.30)
+
+            // The pool of light under the lamp. One ellipse, and it is the
+            // reason the platform is lit at all: a lamp head with nothing under
+            // it is a dot, not a light.
+            Ellipse()
+                .fill(Tone.sheen.opacity(0.55))
+                .frame(width: gw * 0.40, height: gh * 0.10)
+                .offset(x: gw * 0.64, y: horizon + gh * 0.02)
 
             // One lamp on a post. Off it the platform has no light source, and
             // an unlit object is a colour, not a place.
@@ -532,32 +559,26 @@ private struct TrainWindowScene: View {
     /// platform, so the board stands on the ground at every screen size without
     /// anyone having to know how tall the sentence wrapped.
     private func hoarding(gw: CGFloat, gh: CGFloat, horizon: CGFloat) -> some View {
-        let ground = horizon + gh * 0.26
-        let inset = max(8, gw * 0.012)
+        let inset = max(8, gw * 0.018)
         let panel = gw * 0.46
+        // The board stands on the far side of the tracks, so its foot sits on
+        // the horizon and its face rises into the sky. That is what a hoarding
+        // across a platform looks like, and it saves the whole problem of
+        // drawing legs: it is mounted on a wall that is already there.
+        let foot = horizon + gh * 0.02
 
-        return VStack(spacing: 0) {
-            Text(l10n.t("Some blur, once it starts, never comes back."))
-                .font(TypeScale.font(.callout))
-                .foregroundColor(AppTheme.ink)
-                .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .padding(.horizontal, max(10, gw * 0.020))
-                .padding(.vertical, max(8, gh * 0.028))
-                .frame(width: panel)
-                .background(AppTheme.paper)
-                .padding(inset)
-                .background(Tone.board)
-
-            // The shadow the board throws on the platform. Without it the board
-            // ends on a horizontal line with more ground underneath and reads as
-            // a poster floating in front of the platform instead of standing on
-            // it — which is exactly what the previous version looked like.
-            Rectangle()
-                .fill(Tone.gasket.opacity(0.55))
-                .frame(width: panel + inset * 3, height: max(2, gh * 0.008))
-        }
-        .frame(width: panel + inset * 2, height: ground - horizon * 0.62, alignment: .bottom)
-        .offset(x: gw * 0.08, y: horizon * 0.62)
+        return Text(l10n.t("Some blur, once it starts, never comes back."))
+            .font(TypeScale.font(.callout))
+            .foregroundColor(AppTheme.ink)
+            .multilineTextAlignment(.center)
+            .lineSpacing(2)
+            .padding(.horizontal, max(10, gw * 0.020))
+            .padding(.vertical, max(6, gh * 0.022))
+            .frame(width: panel)
+            .background(AppTheme.paper)
+            .padding(inset)
+            .background(Tone.board)
+            .frame(width: panel + inset * 2, height: foot, alignment: .bottom)
+            .offset(x: gw * 0.08, y: 0)
     }
 }
