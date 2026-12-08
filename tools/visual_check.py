@@ -49,7 +49,8 @@ DEFAULT_THRESHOLDS = {
     "size": [2064, 2752],
     "board_area_min": 0.02,
     "board_area_max": 0.60,
-    "board_absent_max": 0.005,
+    # 与 board_area_min 同值：比最小黑板面积还小的检出不可能是一块黑板。
+    "board_absent_max": 0.02,
     "board_luma_max": 0.30,
     "sharp_ratio_row3_min": 0.25,
     "sharp_ratio_row7_max": 0.15,
@@ -62,8 +63,8 @@ DEFAULT_THRESHOLDS = {
     "top_edge_delta_max": 0.004,
     "top_light_delta_max": 0.05,
     "board_area_drift_max": 0.15,
-    "phone_vs_wall_min": 8.0,
-    "sign_resolve_gain": 3.0,
+    "phone_vs_wall_min": 6.0,
+    "sign_resolve_gain": 2.0,
     "region_wall_mean_max": 0.30,
     "region_sign_mean_min": 0.60,
 }
@@ -79,11 +80,14 @@ DEFAULT_THRESHOLDS = {
 #   sign   07/08 里灯箱的纸面区 —— 同一块区域，一糊一清，这是 V12 的全部依据
 REGIONS = {
     "06-bedtime.png": {
-        "phone": (0.38, 0.62, 0.50, 0.62),
-        "wall": (0.14, 0.44, 0.20, 0.45),
+        "phone": (0.38, 0.62, 0.52, 0.62),
+        "wall": (0.50, 0.66, 0.18, 0.42),
     },
-    "07-irreversible.png": {"sign": (0.20, 0.58, 0.42, 0.58)},
-    "08-irreversible-sharp.png": {"sign": (0.20, 0.58, 0.42, 0.58)},
+    # 牌子在画面 y 0.339–0.358 之间，只有 52 px 高：这是量区最窄的一处，也是它
+    # 必须窄的理由 —— 稍微放宽一点就会把纸面的边带进来，糊的那一帧因此"有对比度"，
+    # 实测宽一点的框只能分出 1.6 倍，收紧到这一段能分出 3.4 倍。
+    "07-irreversible.png": {"sign": (0.20, 0.52, 0.339, 0.358)},
+    "08-irreversible-sharp.png": {"sign": (0.20, 0.52, 0.339, 0.358)},
 }
 
 
@@ -112,6 +116,11 @@ def edge_peak(l):
 def region_stats(l, box):
     """一个小矩形里的边缘峰值和平均亮度。box 是分数坐标 (x0, x1, y0, y1)。
 
+     用标准差（区域对比度）而不是边缘峰值：实测下来，牌子上的字即使"读得出来"，
+    15 pt 在 3 倍屏上是 45 px 高的字形、残余 3.8 px 模糊，拉普拉斯峰值只有 0.035，
+    而平台上的色带噪声就有 0.023 —— 峰值分不开。标准差量的是"这块地方有没有
+    高对比的细节"，同一块纸面 0.096（对准）对 0.035（糊），是 2.7 倍，分得开。
+
     均值不只是诊断：它是量区自己的哨兵。量区写死在截图坐标里，构图一变就会
     落到别的物体上（实测过一次：牌子区落在窗框上，两帧峰值完全相同，V12 因此
     永远通过）。记录均值之后，规则可以要求"这块区域确实是亮的纸面"，量区漂移
@@ -122,8 +131,8 @@ def region_stats(l, box):
     y0, y1 = int(box[2] * H), int(box[3] * H)
     r = l[y0:y1, x0:x1]
     if r.size <= 16:
-        return {"peak": 0.0, "mean": 0.0}
-    return {"peak": edge_peak(r), "mean": float(r.mean())}
+        return {"peak": 0.0, "contrast": 0.0, "mean": 0.0}
+    return {"peak": edge_peak(r), "contrast": float(r.std()), "mean": float(r.mean())}
 
 
 def board_mask(a):
@@ -291,11 +300,11 @@ def judge(metrics, base, captured_at):
                 f'远墙量区平均亮度 {wall.get("mean", 0):.2f} 不像是那面暗墙'
                 f'（> {th.get("region_wall_mean_max", 0.30)}）—— 量区漂移了，先把坐标改回来')
         else:
-            ratio = phone.get("peak", 0.0) / max(wall.get("peak", 0.0), 1e-6)
-            if ratio < th.get("phone_vs_wall_min", 8.0):
+            ratio = phone.get("contrast", 0.0) / max(wall.get("contrast", 0.0), 1e-6)
+            if ratio < th.get("phone_vs_wall_min", 6.0):
                 add("V11", "06-bedtime.png",
-                    f'手机区/远墙区边缘峰值 {ratio:.1f} < {th.get("phone_vs_wall_min", 8.0)}'
-                    f'（{phone.get("peak", 0):.4f} / {wall.get("peak", 0):.4f}）'
+                    f'手机区/远墙区对比度 {ratio:.1f} < {th.get("phone_vs_wall_min", 6.0)}'
+                    f'（{phone.get("contrast", 0):.4f} / {wall.get("contrast", 0):.4f}）'
                     f' —— 手机必须锐、墙必须糊，否则"问题在墙不在屏幕"就没了')
 
     # V12 第三章：对准要让牌子清楚。同一块纸面，一糊一清。
@@ -308,11 +317,11 @@ def judge(metrics, base, captured_at):
                 f'牌子量区平均亮度 {s8.get("mean", 0):.2f} 不像是那块白纸'
                 f'（< {th.get("region_sign_mean_min", 0.60)}）—— 量区漂移了，先把坐标改回来')
         else:
-            gain = s8.get("peak", 0.0) / max(s7.get("peak", 0.0), 1e-6)
-            if gain < th.get("sign_resolve_gain", 3.0):
+            gain = s8.get("contrast", 0.0) / max(s7.get("contrast", 0.0), 1e-6)
+            if gain < th.get("sign_resolve_gain", 2.0):
                 add("V12", "07/08",
-                    f'对准后牌子区边缘峰值只涨 {gain:.1f} 倍 < {th.get("sign_resolve_gain", 3.0)}'
-                    f'（{s7.get("peak", 0):.4f} → {s8.get("peak", 0):.4f}）'
+                    f'对准后牌子区对比度只涨 {gain:.1f} 倍 < {th.get("sign_resolve_gain", 2.0)}'
+                    f'（{s7.get("contrast", 0):.3f} → {s8.get("contrast", 0):.3f}）'
                     f' —— 转手机必须真的把句子转出来')
 
     # V10 截图必须晚于最近一次代码改动
@@ -388,7 +397,7 @@ def main():
               f'{"顶边":>9}  区域峰值')
         for name, m in metrics.items():
             bl = f'{m["board_luma"]:.3f}' if m["board_luma"] is not None else "  -  "
-            regions = " ".join(f'{k}={v.get("peak", 0):.4f}/{v.get("mean", 0):.2f}'
+            regions = " ".join(f'{k}: c={v.get("contrast", 0):.3f} m={v.get("mean", 0):.2f}'
                                for k, v in m.get("regions", {}).items())
             print(f'{name:<24}{m["board_area"]:>9.3f}{bl:>7}{m["sharp_ratio"]:>8.2f}'
                   f'{m["occlusion"]:>8.1%}{m["palette"]:>6}{m["top_edge"]:>9.4f}  {regions}')

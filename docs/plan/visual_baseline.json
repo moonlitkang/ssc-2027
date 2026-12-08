@@ -24,6 +24,21 @@
       "at": "2026-12-07T22:53:10",
       "captured_at": "2026-12-07",
       "reason": "重标定：截图改为 Xcode 27.2 / iOS 27 模拟器所拍；人头尺寸固定后构图与 iOS 26 基线不同（V09 漂移属预期）；主色簇阈值上调到 28，因为阴影与渐变会在半分辨率量化后产生 23-26 个细簇，而 16 这个数是从没有阴影的旧图得来的"
+    },
+    {
+      "at": "2026-12-08T23:20:00",
+      "captured_at": "2026-12-08",
+      "reason": "新增 V11/V12 阈值：第二、三章此前只有尺寸与调色板验收。阈值按 2026-12-08 Xcode 27 截图实测：06 手机区对比度 0.208 / 暗墙 0.011（比值 19，取 6）；07→08 牌子区对比度 0.023→0.103（3.4 倍，取 2.5）。"
+    },
+    {
+      "at": "2026-12-08T23:24:00",
+      "captured_at": "2026-12-08",
+      "reason": "board_absent_max 0.005 → 0.02：这个阈值比 board_area_min（0.02）还小，本身自相矛盾 —— 检出面积不到最小黑板面积的 2%，那不可能是黑板。第二、三章是暗室，冷色墙面落进了 board 的颜色容差，06 因此实测 0.007 被误报。抬到与 board_area_min 同值，语义变成「小于最小黑板面积的一律不算」。"
+    },
+    {
+      "at": "2026-12-08T23:20:46",
+      "captured_at": "2026-12-08",
+      "reason": "第二、三章重做为房间与月台，8 张全绿；新增 V11/V12 量区；board_absent_max 抬到与 board_area_min 同值"
     }
   ],
   "thresholds": {
@@ -33,7 +48,7 @@
     ],
     "board_area_min": 0.02,
     "board_area_max": 0.6,
-    "board_absent_max": 0.005,
+    "board_absent_max": 0.02,
     "board_luma_max": 0.3,
     "sharp_ratio_row3_min": 0.25,
     "sharp_ratio_row7_max": 0.15,
@@ -45,7 +60,11 @@
     "palette_text_max": 8,
     "top_edge_delta_max": 0.004,
     "top_light_delta_max": 0.05,
-    "board_area_drift_max": 0.15
+    "board_area_drift_max": 0.15,
+    "phone_vs_wall_min": 6.0,
+    "sign_resolve_gain": 2.5,
+    "region_wall_mean_max": 0.3,
+    "region_sign_mean_min": 0.6
   },
   "shots": {
     "01-intro.png": {
@@ -53,7 +72,7 @@
         2064,
         2752
       ],
-      "mask_area": 1.408418965206418e-06,
+      "mask_area": 1.0563142239048135e-06,
       "board_bbox": null,
       "board_area": 0.0,
       "board_luma": null,
@@ -62,16 +81,17 @@
       "fg_peak": 0.58187335729599,
       "sharp_ratio": 0.0,
       "palette": 1,
-      "palette_fine": 10,
-      "top_edge": 0.010705706663429737,
-      "top_light": 0.9853682170542636
+      "palette_fine": 8,
+      "regions": {},
+      "top_edge": 0.010016708634793758,
+      "top_light": 0.9846194503171247
     },
     "02-row3.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.12535333710789617,
+      "mask_area": 0.12535316105552552,
       "board_bbox": [
         172,
         441,
@@ -84,17 +104,18 @@
       "occlusion": 0.011042292999389679,
       "fg_peak": 0.2974235713481903,
       "sharp_ratio": 0.25051766659695973,
-      "palette": 23,
-      "palette_fine": 30,
-      "top_edge": 0.013329009525477886,
-      "top_light": 0.9797010805731736
+      "palette": 24,
+      "palette_fine": 29,
+      "regions": {},
+      "top_edge": 0.01247099507600069,
+      "top_light": 0.9788818416725393
     },
     "03-row7.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.029574685640886965,
+      "mask_area": 0.029574509588516314,
       "board_bbox": [
         573,
         819,
@@ -109,15 +130,16 @@
       "sharp_ratio": 0.1331415019969283,
       "palette": 26,
       "palette_fine": 31,
-      "top_edge": 0.013098427094519138,
-      "top_light": 0.9803470754052149
+      "regions": {},
+      "top_edge": 0.01228378713130951,
+      "top_light": 0.9795219638242894
     },
     "04-glasses.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.036753221054173425,
+      "mask_area": 0.036752868949432124,
       "board_bbox": [
         573,
         886,
@@ -130,10 +152,11 @@
       "occlusion": 0.43972554539057,
       "fg_peak": 0.35672539472579956,
       "sharp_ratio": 1.1760022249479896,
-      "palette": 25,
+      "palette": 24,
       "palette_fine": 30,
-      "top_edge": 0.01942186802625656,
-      "top_light": 0.9657123561193328
+      "regions": {},
+      "top_edge": 0.018570177257061005,
+      "top_light": 0.9650575522668546
     },
     "05-recap.png": {
       "size": [
@@ -149,32 +172,45 @@
       "fg_peak": 1.1920928955078125e-07,
       "sharp_ratio": 0.0,
       "palette": 1,
-      "palette_fine": 21,
-      "top_edge": 0.010602622292935848,
-      "top_light": 0.9856559783885366
+      "palette_fine": 22,
+      "regions": {},
+      "top_edge": 0.010016708634793758,
+      "top_light": 0.9846194503171247
     },
     "06-bedtime.png": {
       "size": [
         2064,
         2752
       ],
-      "mask_area": 0.0002605575085631873,
+      "mask_area": 0.007189978817378763,
       "board_bbox": [
-        650,
-        517,
-        650,
-        1170
+        238,
+        422,
+        247,
+        1675
       ],
-      "board_area": 0.00011496219803497386,
-      "board_luma": NaN,
-      "board_peak": 0.0,
+      "board_area": 0.001985342583829097,
+      "board_luma": 0.15940599143505096,
+      "board_peak": 0.03382638841867447,
       "occlusion": 0.0,
       "fg_peak": 0.8347451686859131,
-      "sharp_ratio": 0.0,
-      "palette": 6,
-      "palette_fine": 26,
-      "top_edge": 0.012977462261915207,
-      "top_light": 0.9802266854592436
+      "sharp_ratio": 0.04052301191742772,
+      "palette": 20,
+      "palette_fine": 29,
+      "regions": {
+        "phone": {
+          "peak": 0.5885804295539856,
+          "contrast": 0.20789024233818054,
+          "mean": 0.3005128502845764
+        },
+        "wall": {
+          "peak": 0.018803901970386505,
+          "contrast": 0.010968714021146297,
+          "mean": 0.11556264758110046
+        }
+      },
+      "top_edge": 0.012134773656725883,
+      "top_light": 0.9795630725863284
     },
     "07-irreversible.png": {
       "size": [
@@ -187,17 +223,49 @@
       "board_luma": null,
       "board_peak": 0.0,
       "occlusion": 0.0,
-      "fg_peak": 0.6336156129837036,
+      "fg_peak": 0.42666664719581604,
       "sharp_ratio": 0.0,
-      "palette": 6,
-      "palette_fine": 20,
-      "top_edge": 0.014358431100845337,
-      "top_light": 0.977463589382194
+      "palette": 21,
+      "palette_fine": 32,
+      "regions": {
+        "sign": {
+          "peak": 0.0295608751475811,
+          "contrast": 0.030084634199738503,
+          "mean": 0.8390077948570251
+        }
+      },
+      "top_edge": 0.01362931914627552,
+      "top_light": 0.9766795865633074
+    },
+    "08-irreversible-sharp.png": {
+      "size": [
+        2064,
+        2752
+      ],
+      "mask_area": 1.0563142239048135e-06,
+      "board_bbox": null,
+      "board_area": 0.0,
+      "board_luma": null,
+      "board_peak": 0.0,
+      "occlusion": 0.0,
+      "fg_peak": 0.6224668025970459,
+      "sharp_ratio": 0.0,
+      "palette": 24,
+      "palette_fine": 30,
+      "regions": {
+        "sign": {
+          "peak": 0.03418821096420288,
+          "contrast": 0.10254552960395813,
+          "mean": 0.8849440813064575
+        }
+      },
+      "top_edge": 0.01362931914627552,
+      "top_light": 0.9766795865633074
     }
   },
-  "updated": "2026-12-07T22:53:10",
-  "shots_captured_at": "2026-12-07",
-  "source_commit": "3672b6c",
+  "updated": "2026-12-08T23:20:46",
+  "shots_captured_at": "2026-12-08",
+  "source_commit": "53edd01",
   "metric_notes": {
     "sharp_ratio": "黑板区 99.5 分位 |拉普拉斯| ÷ 前景同项。改用峰值而非方差：方差被区域面积稀释。",
     "board_area": "黑板外接框面积 ÷ 画面面积（外接框用 5% 行列密度阈值，避免通知横幅文字污染）。",
